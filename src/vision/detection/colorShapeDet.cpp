@@ -5,9 +5,6 @@
 #include <opencv4/opencv2/opencv.hpp>
 using namespace std;
 using namespace cv;
-/*
-Made by Jade Azahar
-*/
 
 
 struct ColorRange{
@@ -208,31 +205,84 @@ HOW TO RUN THIS:
 $ g++ object-identification.cpp -o vision $(pkg-config --cflags --libs opencv4)
 $ ./vision
 
+with new main it's
+$ g++ object-identification.cpp -o vision $(pkg-config --cflags --libs opencv4)
+$ ./vision testFiles/[file-name].jpg
+
 */
-int main(){
+int main(int argc, char* argv[]){
     // string image_path = samples::findFile("test-colors/red-cyl.jpg");
-    Mat img = loadImg("test-colors/red-cyl.jpg");
-    if (img.empty()){
+    // Mat img = loadImg("test-colors/red-cyl.jpg");
+    // if (img.empty()){
+    //     return -1;
+    // }
+    // Mat resized_img = resizeImg(img, 640);
+    if (argc < 2) {
+        cout << "Usage: ./vision <image or video path>" << endl;
         return -1;
     }
-    Mat resized_img = resizeImg(img, 640);
+    string path = argv[1];
+
+    bool isVideo  = path.find(".mp4") != string::npos;
+
+    VideoCapture cap;
+    Mat stillImage;
+
+    if (isVideo) {
+        cap.open(path);
+        if (!cap.isOpened()) {
+            cout << "Could not open video: " << path << endl;
+            return -1;
+        }
+    } else {
+        stillImage = loadImg(path);
+        if (stillImage.empty()){
+            return -1;
+        } 
+    }
 
     vector<ColorRange> colors = loadColors("colors.json");
     if (colors.empty()) {
         cout << "No colors loaded" << endl;
         return -1;
     }
-    if(resized_img.empty()){
-        cout << "Could not read the image" << endl;
-        return -1;
-    } 
+    // if(resized_img.empty()){
+    //     cout << "Could not read the image" << endl;
+    //     return -1;
+    // } 
 
     String shape = "";
     int corners = 0;
 
+    //this is for debugging purposes
+    Mat currentHSV;
+    namedWindow("Detected Contours");
+    setMouseCallback("Detected Contours", [](int event, int x, int y, int, void* data) {
+        if (event == EVENT_LBUTTONDOWN) {
+            Mat* hsv = static_cast<Mat*>(data);
+            if (!hsv->empty())
+                cout << "HSV at (" << x << "," << y << "): " << hsv->at<Vec3b>(y, x) << endl;
+        }
+    }, &currentHSV);
+
     while (true){
+        Mat frame;
+        if (isVideo) {
+            cap >> frame;
+            if (frame.empty()) {
+                cap.set(CAP_PROP_POS_FRAMES, 0); //will loop the mp4 file
+                continue;
+            }
+        } else {
+            frame = stillImage;
+        }
+        Mat resized_img = resizeImg(frame, 640);
+
+
         Mat hsv_values;
         cvtColor(resized_img, hsv_values, COLOR_BGR2HSV);
+        
+        hsv_values.copyTo(currentHSV); //for debugging purposes
 
         Mat displayImage = resized_img.clone();
 
@@ -244,6 +294,9 @@ int main(){
         }
         if (k == 'q' || k == 27){ //this is basically making the window quit, key 27 is the esc key
             break;
+        }
+        if (k == ' ') {
+            waitKey(0);   //pause until any key is pressed then repeat
         }
         
         //this is for the range detection
