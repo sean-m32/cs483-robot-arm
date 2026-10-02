@@ -1,1 +1,18 @@
-/* TBD */
+#pragma once
+#include "types.h"
+
+class ShapeAnalyzer {
+public:
+    /* Thresholding values*/
+    double approxEpsilon   = 0.02;   // approxPolyDP tolerance, as a fraction of hull perimeter
+    double squareAspectMax = 1.1;    // 4 corners & aspect below this -> "square"
+    double roundCircMin    = 0.85;   // circularity above this -> round shape
+    double sphereAspectMax = 1.1;    // round and aspect below this -> "sphere", else "cylinder"
+
+    /* Function Methods */
+    ShapeResult analyze(const cv::Mat& frame, const Object& obj) const;
+
+private:
+    ShapeMeasurements measure(const std::vector<cv::Point>& contour) const;
+    std::string classify(const ShapeMeasurements& m) const;
+};
