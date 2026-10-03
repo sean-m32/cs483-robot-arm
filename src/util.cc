@@ -1,3 +1,5 @@
+#include <time.h>
+#include <sys/param.h>
 #include "util.hh"
 #include <cmath>
 
@@ -14,4 +16,12 @@ double deg_to_rad(double deg) {
 
 double rad_to_deg(double rad) {
   return rad * (180.0 / acos(-1.0));
+}
+double pos_to_angle(int pos) {
+  return (pos - POS_MIN) * (ANGLE_MAX - ANGLE_MIN) / (POS_MAX - POS_MIN) + ANGLE_MIN;
+}
+
+int angle_to_pos(double angle) {
+  angle = MAX(ANGLE_MIN, MIN(ANGLE_MAX, angle));
+  return (int)((POS_MAX - POS_MIN) * (angle - ANGLE_MIN) / (ANGLE_MAX - ANGLE_MIN) + POS_MIN);
 }

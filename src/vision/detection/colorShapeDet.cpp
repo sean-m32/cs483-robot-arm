@@ -18,9 +18,12 @@ struct ShapeMeasurements {
     int numCorners;
     double aspect;
     double circularity;
+    int fineCorners; //this is to see if the corners are curved or not
+    // double solidity; //this is going to be area / hull to combat glare
 };
 
 struct Detection {
+    // vector<string> colorName;
     string colorName;
     string shape;
     vector<Point> singleContour;  //the outline to draw
@@ -55,6 +58,10 @@ vector<ColorRange> loadColors(const string& path){ //NEED TO REDO
 }
 
 Mat resizeImg(const Mat& img, int targetWidth){
+    if(img.empty()){
+        cout << "Could not read the image" << endl;
+        return img;
+    }
     Mat resized_img; //to keep all used images the same size and consistent
     double scale = (double)targetWidth / img.cols;
     resize(img, resized_img, Size(), scale, scale, INTER_AREA);
@@ -84,19 +91,6 @@ Mat maskBasedOnColor(const Mat& hsv_values, const ColorRange& currentColor){
     return colorDetectionRange;
 }
 
-int findLargestContour(vector<vector<Point>>& contours, double minArea){
-    int index = -1; //this is just the starting pos (or not found yet)
-    double largestArea = minArea;
-    for (size_t i = 0; i < contours.size(); i++) {
-        double area = contourArea(contours[i]);
-        if (area > largestArea) {
-            largestArea = area;
-            index = i;
-        }
-    }
-    return index;
-}
-
 ShapeMeasurements shapeData(const vector<Point>& singleContour){
     //shape measurements
     ShapeMeasurements dataResult;
@@ -108,26 +102,46 @@ ShapeMeasurements shapeData(const vector<Point>& singleContour){
     approxPolyDP(hull, dataResult.approx, 0.02 * perimeter, true);
     dataResult.numCorners = dataResult.approx.size();
 
+    vector<Point> fineApprox;
+    approxPolyDP(hull, fineApprox, 0.005 * perimeter, true);
+    dataResult.fineCorners = fineApprox.size(); //this is for seeing if there are any curves
+
     RotatedRect rect = minAreaRect(hull);
     double w = rect.size.width, h = rect.size.height;
     dataResult.aspect = max(w, h) / min(w, h); 
 
     double area = contourArea(hull);
     dataResult.circularity = 4 * CV_PI * area / (perimeter * perimeter);
+    // dataResult.solidity = contourArea(singleContour) / area;
     
     return dataResult;
 }
 
 string classifyShape(const ShapeMeasurements& data){
-    if(data.numCorners == 4){ //2D figures
+    if (data.circularity > 0.7 && data.aspect < 1.2 && data.fineCorners >= 8){
+        if (data.aspect < .9){
+            return "sphere";
+        }else{
+            return "cylinder";
+        }
+    }else if(data.numCorners == 4){ //2D figures
         if (data.aspect < 1.1){
-            return "square"; //cube has more corners lol
+            return "cube"; //cube has more corners lol
         }else{
             return "cylinder/rectangle"; //needs better ident
         }
-    }else if (data.numCorners == 6){
-        return "cube";
-    }else if (data.circularity > 0.85){
+    }else if (data.numCorners >= 6){
+        if (data.fineCorners < 8){
+            //means it has straight lines and barely any curves
+            if (data.aspect < 1.2){
+                return "cube";
+            }else{
+                return "rect. prism";
+            }  
+        }else{
+            return "cylinder";
+        }
+    }else if (data.circularity > 0.7){
         if (data.aspect < 1.1){
             return "sphere";
         }else{
@@ -138,34 +152,61 @@ string classifyShape(const ShapeMeasurements& data){
     }
 }
 
-bool detectObject(Mat& hsv_values, const ColorRange& currentColor, Detection& result){
+// vector<Detection> objectDetected(const Mat& hsv_values, const vector<ColorRange>& colors ){
+//     //this will be combining the findLargestCountour and detectObject for multicolored blocks
+
+// } 
+
+vector<Detection> detectObjects(Mat& hsv_values, const ColorRange& currentColor){
+    vector<Detection> results;
+
     Mat colorDetectionRange = maskBasedOnColor(hsv_values, currentColor);
 
     vector<vector<Point>> contours;
     findContours(colorDetectionRange, contours, RETR_EXTERNAL, CHAIN_APPROX_SIMPLE);
 
-    int largestIndex = findLargestContour(contours, 300); //300 is absolute min area
-    if (largestIndex == -1){
-        return false; //nothing was found that was this color basically
+    // int largestIndex = findLargestContour(contours, 300); //300 is absolute min area
+    // if (largestIndex == -1){
+    //     return result; //nothing was found that was this color basically
+    // }
+
+    //we need to loop through the data for the multiple blocks to show at the same time
+    for (size_t i = 0; i < contours.size(); i++){
+        //
+        if (contourArea(contours[i]) < 300){
+            continue; //this will skip the small specks
+        }
+
+        Detection shapeDetection;
+        shapeDetection.singleContour = contours[i];
+        shapeDetection.box = boundingRect(contours[i]);
+        Moments m = moments(contours[i]);
+        shapeDetection.center = Point(m.m10 / m.m00, m.m01 / m.m00);
+        shapeDetection.measurements = shapeData(contours[i]);
+        shapeDetection.shape = classifyShape(shapeDetection.measurements);
+        shapeDetection.colorName = currentColor.name;
+
+        results.push_back(shapeDetection);
     }
 
+    return results;
     //now for adding the data to the result!
-    result.largestContour = largestIndex;
-    result.singleContour = contours[largestIndex];
-    result.box = boundingRect(result.singleContour);
+    // result.largestContour = largestIndex; //we aren't using largestContour anymore
+    // result.singleContour = contours[largestIndex];
+    // result.box = boundingRect(result.singleContour);
 
-    Moments m = moments(result.singleContour);
-    result.center = Point(m.m10 / m.m00, m.m01 / m.m00);
+    // Moments m = moments(result.singleContour);
+    // result.center = Point(m.m10 / m.m00, m.m01 / m.m00);
 
-    result.measurements = shapeData(result.singleContour);
-    result.shape = classifyShape(result.measurements);
-    result.colorName = currentColor.name;
+    // result.measurements = shapeData(result.singleContour);
+    // result.shape = classifyShape(result.measurements);
+    // result.colorName = currentColor.name;
 
-    return true;
+    // return true;
      
 }
 
-void drawDetectedObject(Mat& img, const Detection& data){
+void drawDetectedObject(Mat& img, const Detection& data, int numDetections){
     //
     Scalar greenOutline(0,255,0);
     // drawContours(img, vector<vector<Point>>{data.singleContour}, 0, greenOutline, 2);
@@ -182,7 +223,7 @@ void drawDetectedObject(Mat& img, const Detection& data){
     //this is for a better label output 
     string title = data.colorName + " " + data.shape;
     ostringstream stats;
-    stats << fixed << setprecision(2) << "# of corners: " << data.measurements.numCorners << "  aspect: " << data.measurements.aspect << " circ: " << data.measurements.circularity;
+    stats << fixed << setprecision(2) << "# of corners: " << data.measurements.numCorners << "  aspect: " << data.measurements.aspect << " circ: " << data.measurements.circularity << " fine cont.: " << data.measurements.fineCorners;
     string detail = stats.str();
     int font = FONT_HERSHEY_SIMPLEX;
     int base = 0;
@@ -193,7 +234,7 @@ void drawDetectedObject(Mat& img, const Detection& data){
 
     //tag position
     int tagX = 10;
-    int tagY = 10;
+    int tagY = 10 + numDetections * (tagH + 6);
     rectangle(img, Rect(tagX, tagY, tagW, tagH), greenOutline, FILLED);
     putText(img, title,  Point(tagX + 6, tagY + titleSize.height + 5), font, 0.6, Scalar(0, 0, 0), 2);
     putText(img, detail, Point(tagX + 6, tagY + tagH - 6), font, 0.4, Scalar(0, 0, 0), 1);
@@ -207,7 +248,7 @@ $ ./vision
 
 with new main it's
 $ g++ object-identification.cpp -o vision $(pkg-config --cflags --libs opencv4)
-$ ./vision testFiles/[file-name].jpg
+$ ./vision test-colors/red-cyl.jpg
 
 */
 int main(int argc, char* argv[]){
@@ -312,21 +353,29 @@ int main(int argc, char* argv[]){
         // bitwise_or(range1, range2, colorDetectionRange);
         
         for (size_t i = 0; i < colors.size(); i++) {
-            ColorRange& color = colors[0]; //will change to i once more colors are added
+            ColorRange& color = colors[i]; //will change to i once more colors are added
             // mask → contours → shape → label, for this color
         }       
         
-        for (size_t i=0; i< colors.size(); i++){
-            Detection det;
-            if (detectObject(hsv_values, colors[0], det)){
-                drawDetectedObject(displayImage, det);
+        // for (size_t i=0; i< colors.size(); i++){
+        //     Detection det;
+        //     if (detectObject(hsv_values, colors[i], det)){
+        //         drawDetectedObject(displayImage, det);
+        //     }
+        // }
+        int numDetections = 0;
+        for (size_t i=0; i < colors.size(); i++){
+            vector<Detection> shapesDetected = detectObjects(hsv_values, colors[i]);
+            for (size_t j=0; j < shapesDetected.size(); j++){
+                drawDetectedObject(displayImage, shapesDetected[j], numDetections);
+                numDetections++;
             }
         }
 
         //these two imshows are for debugging purposes
         // imshow("HSV Value: ", hsv_values);
         // imshow("Display window", resized_img);
-        imshow("Detected range: ", maskBasedOnColor(hsv_values, colors[0]));
+        // imshow("Detected range: ", maskBasedOnColor(hsv_values, colors[0]));
         imshow("Detected Contours", displayImage);
     }
     return 0;
