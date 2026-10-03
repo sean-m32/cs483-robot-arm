@@ -1,0 +1,12 @@
+{
+  "note": "each range row = [lowH, lowS, lowV, highH, highS, highV]",
+  "colors": [
+    { "name": "red",
+      "note": "red needs two ranges since hue wraps",
+      "ranges": [ [0, 70, 50, 10, 255, 255],
+                  [170, 70, 50, 179, 255, 255] ] },
+    { "name": "green",
+      "note": "green doesn't wrap so only needs one range",
+      "ranges": [ [40, 70, 50, 80, 255, 255] ] }
+  ]
+}
