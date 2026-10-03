@@ -1,5 +1,5 @@
 #include "arm/Arm_Segment.hh"
-#include "movement_util.hh"
+#include "movement/movement_util.hh"
 #include <iostream>
 
 ArmSegment::ArmSegment(int id, double min_angle, double max_angle) : servo_id(id), min_angle(min_angle), max_angle(max_angle) {}

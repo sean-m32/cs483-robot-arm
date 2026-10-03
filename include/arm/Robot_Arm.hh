@@ -1,6 +1,6 @@
 #pragma once
 #include "Arm_Segment.hh"
-#include "movement_util.hh"
+#include "movement/movement_util.hh"
 
 class RobotArm {
   private:

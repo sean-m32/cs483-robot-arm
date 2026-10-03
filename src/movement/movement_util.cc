@@ -1,5 +1,5 @@
 #include <sys/param.h>
-#include "movement_util.hh"
+#include "movement/movement_util.hh"
 
 double pos_to_angle(int pos) {
   return (pos - POS_MIN) * (ANGLE_MAX - ANGLE_MIN) / (POS_MAX - POS_MIN) + ANGLE_MIN;
