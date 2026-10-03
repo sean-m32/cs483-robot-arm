@@ -2,12 +2,13 @@ CXX=g++
 CXX_FLAGS = -Wall -Werror -Wextra -std=c++23 -g
 CXX_SUPPRESS_WARNING_FLAGS = -Wno-deprecated-enum-enum-conversion
 CXX_FLAGS += $(CXX_SUPPRESS_WARNING_FLAGS)
+MAKEFLAGS += -j$(shell nproc)
 
 # INCLUDE_PATH:=/usr/include/opencv4 include
 INCLUDE_PATH=include
 INCLUDE_FLAGS := $(INCLUDE_PATH:%=-I%)
 
-SRCS := $(shell find src -name "*.cc")
+SRCS := $(shell find src -type d -name "tests" -prune -o -type f -name "*.cc" -print)
 OBJS := $(patsubst src/%.cc, bin/%.o, $(SRCS))
 
 LIBS := opencv_core opencv_videoio opencv_highgui
@@ -29,5 +30,5 @@ bin/%.o: src/%.cc
 
 clean:
 	@echo Cleaning repository...
-	-$Drm -rf bin/*.o
-	-$Drm $(EXEC) 2>/dev/null
+	-@rm -rf bin/*.o
+	-@rm $(EXEC) 2>/dev/null
