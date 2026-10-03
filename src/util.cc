@@ -11,3 +11,7 @@ void sleep_ms(int ms) {
 double deg_to_rad(double deg) {
   return deg * (acos(-1.0) / 180.0);
 }
+
+double rad_to_deg(double rad) {
+  return rad * (180.0 / acos(-1.0));
+}
