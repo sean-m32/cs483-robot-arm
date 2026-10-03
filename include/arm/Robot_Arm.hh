@@ -1,0 +1,22 @@
+#pragma once
+#include "Arm_Segment.hh"
+#include "movement_util.hh"
+
+class RobotArm {
+  private:
+    ArmSegment waist;
+    ArmSegment shoulder;
+    ArmSegment elbow;    
+    ArmSegment wrist_pitch;
+    ArmSegment wrist_roll;
+    ArmSegment claw;
+
+  public:
+    RobotArm() : waist(1, ANGLE_MIN, ANGLE_MAX), shoulder(2, ANGLE_MIN, ANGLE_MAX), 
+    elbow(3, ANGLE_MIN, ANGLE_MAX), wrist_pitch(4, WRIST_PITCH, WRIST_PITCH), wrist_roll(5, ANGLE_MIN, ANGLE_MAX), claw(6, ANGLE_MIN, ANGLE_MAX) {}
+
+    bool moveTo(double waist_angle, double shoulder_angle, double elbow_angle, double wrist_pitch_angle, double wrist_roll_angle, double claw_angle);
+
+    // Read the current angles of the robot arm segments
+    void readCurrentAngles(double& waist_angle, double& shoulder_angle, double& elbow_angle, double& wrist_pitch_angle, double& wrist_roll_angle, double& claw_angle);
+};
