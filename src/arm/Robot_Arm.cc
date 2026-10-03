@@ -1,5 +1,38 @@
-#include "arm/Robot_Arm.hh"
 #include <iostream>
+#include <cmath>
+#include "arm/Robot_Arm.hh"
+#include "movement/movement_util.hh"
+#include "util.hh"
+
+bool RobotArm::motionPlanning(double x, double y, double z) {
+  printf("Calculating angles for the arm to reach position (%.2f, %.2f, %.2f)...\n", x, y, z);
+
+  // For now, we will just calculate the angles for the arm to reach (x, y) position in 2D space.
+  double wrist_pitch  = deg_to_rad(WRIST_PITCH);
+  double L1           = UPPER_ARM_LENGTH;
+  double L2           = FOREARM_LENGTH;
+  double L3           = WRIST_LENGTH;
+
+  // Calculate the position of the wrist (x_wrist, y_wrist)
+  double x_wrist = x - L3 * cos(wrist_pitch);
+  double y_wrist = y - L3 * sin(wrist_pitch);
+  printf("Wrist position: (%.2f, %.2f)\n", x_wrist, y_wrist);
+
+  // Angle of wrist relative to the shoulder
+  double theta12 = rad_to_deg(atan2(y_wrist, x_wrist));
+  double dist_to_wrist = sqrt(x_wrist * x_wrist + y_wrist * y_wrist);
+  double theta13 = rad_to_deg(acos((L2 * L2 - L1 * L1 - dist_to_wrist * dist_to_wrist) / (-2 * L1 * dist_to_wrist)));
+  printf("Theta12: %.2f, Theta13: %.2f\n", theta12, theta13);
+
+  // Shoulder angle
+  double phi1 = theta12 + theta13;
+  double phi2 = acos((dist_to_wrist * dist_to_wrist - L1 * L1 - L2 * L2) / (-2 * L1 * L2));
+  double phi3 = (180 - phi2) + wrist_pitch;
+
+  printf("Calculated angles: Shoulder: %.2f, Elbow: %.2f, Wrist Pitch: %.2f\n", phi1, phi2, phi3);
+
+  return true;
+}
 
 bool RobotArm::moveTo(double waist_angle, double shoulder_angle, double elbow_angle, double wrist_pitch_angle, double wrist_roll_angle, double claw_angle) {
   bool success = true;
@@ -13,5 +46,5 @@ bool RobotArm::moveTo(double waist_angle, double shoulder_angle, double elbow_an
 }
 
 void RobotArm::readCurrentAngles(double& waist_angle, double& shoulder_angle, double& elbow_angle, double& wrist_pitch_angle, double& wrist_roll_angle, double& claw_angle) {
-  printf("Reading current angles of the robot arm segments...\n");
+  printf("Reading current angles of the robot arm segments... (Not implemented yet)\n");
 }

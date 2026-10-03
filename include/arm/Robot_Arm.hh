@@ -1,6 +1,9 @@
 #pragma once
+#include <cmath>
 #include "Arm_Segment.hh"
 #include "movement/movement_util.hh"
+#include "util.hh"
+
 
 class RobotArm {
   private:
@@ -21,7 +24,7 @@ class RobotArm {
       claw(6, ANGLE_MIN, ANGLE_MAX) {}
 
     // Motion Planning IK : Currently just calculates angles for the arm to reach (x, y) position.
-    bool motionPlanning(double x, double y);
+    bool motionPlanning(double x, double y, double z);
 
     bool moveTo(
         double waist_angle,
