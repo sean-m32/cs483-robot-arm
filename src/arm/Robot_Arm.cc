@@ -25,9 +25,10 @@ bool RobotArm::motionPlanning(double x, double y, double z) {
   printf("Theta12: %.2f, Theta13: %.2f\n", theta12, theta13);
 
   // Shoulder angle
-  double phi1 = theta12 + theta13;
-  double phi2 = acos((dist_to_wrist * dist_to_wrist - L1 * L1 - L2 * L2) / (-2 * L1 * L2));
-  double phi3 = (180 - phi2) + wrist_pitch;
+  double phi1 = 180 - (theta12 + theta13);
+  double phi2 = 270 - (rad_to_deg(acos((dist_to_wrist * dist_to_wrist - L1 * L1 - L2 * L2) / (-2 * L1 * L2))));
+  double theta2 = (theta12 + theta13) + (rad_to_deg(acos((dist_to_wrist * dist_to_wrist - L1 * L1 - L2 * L2) / (-2 * L1 * L2)))) - 180;
+  double phi3 = 270 - ((180 - theta2) + rad_to_deg(wrist_pitch));
 
   printf("Calculated angles: Shoulder: %.2f, Elbow: %.2f, Wrist Pitch: %.2f\n", phi1, phi2, phi3);
 
