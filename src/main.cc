@@ -1,14 +1,21 @@
 #include <iostream>
 #include <stdlib.h>
+#include <cstring>
+#include <csignal>
 #include "i2c_driver.hh"
 #include "util.hh"
 
+I2CDriver driver;
+bool sigint_caught = false;
+
+void handle_sigint(int sig) {
+  sigint_caught = true;
+  std::cout << "Signal " << strsignal(sig) << " caught. Exiting..." << std::endl;
+  driver.set_interrupted(); 
+}
 
 int main() {
-  I2CDriver driver;
-
-  void* src = malloc(2); 
-
+  signal(SIGINT, handle_sigint);
   // Servo Write Test
   // for(uint8_t i = 1; i < 7; i++) {
   //   for(double angle = 60; angle < 120; angle += 20) {
@@ -71,6 +78,27 @@ int main() {
   // bytes_written = driver.write(write_buffer, sizeof(write_buffer));
   // printf("\nMoving servo %d to angle %f\n", servo_id, angle);
   // printf("  Wrote %d bytes to I2C bus.\n", bytes_written);
+  
+  // New I2C Driver Test
+  sleep(2);
+  Position curr = driver.get_current_position();
+  std::cout << "Current position: " << curr.angle_1 << ", " << curr.angle_2 << std::endl;
 
-  free(src);
+  I2CMessage move_base_servo = {1, 90.0, 500.0};
+  I2CMessage move_shoulder_servo = {2, 90.0, 500.0};
+  I2CMessage move_elbow_servo = {3, 90.0, 500.0};
+  I2CMessage move_wrist_servo = {4, 90.0, 500.0};
+  I2CMessage move_twist_servo = {5, 90.0, 500.0};
+  I2CMessage move_claw_servo = {6, 90.0, 500.0};
+  driver.submit_message(&move_base_servo);
+  driver.submit_message(&move_shoulder_servo);
+  driver.submit_message(&move_elbow_servo);
+  driver.submit_message(&move_wrist_servo);
+  driver.submit_message(&move_twist_servo);
+  driver.submit_message(&move_claw_servo);
+  while(true) {
+    sleep(1);
+    if (sigint_caught) break;
+  }
+  return 0;
 }

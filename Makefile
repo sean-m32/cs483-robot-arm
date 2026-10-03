@@ -2,6 +2,7 @@ CXX=g++
 CXX_FLAGS = -Wall -Werror -Wextra -std=c++23 -g
 CXX_SUPPRESS_WARNING_FLAGS = -Wno-deprecated-enum-enum-conversion
 CXX_FLAGS += $(CXX_SUPPRESS_WARNING_FLAGS)
+MAKEFLAGS += -j$(shell nproc)
 
 # INCLUDE_PATH:=/usr/include/opencv4 include
 INCLUDE_PATH=include
