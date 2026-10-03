@@ -3,3 +3,5 @@
 #include <time.h>
 
 void sleep_ms(int ms);
+
+double deg_to_rad(double deg);
