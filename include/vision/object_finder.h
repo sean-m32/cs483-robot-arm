@@ -14,6 +14,6 @@ public:
     cv::Mat makeMask(const cv::Mat& frame) const;
     
     /* Color based filtering to fortify object based identification*/
-    cv::Mat clean(const cv::Mat& mask) const;   // erode then dilate
+    cv::Mat clean(const cv::Mat& mask) const;   // opening then closing
     std::vector<Object> findInMask(const cv::Mat& cleanMask, cv::Size frameSize) const;
 };

@@ -1,4 +1,4 @@
-#include "renderer.h"
+#include "vision/renderer.h"
 #include <algorithm>
 #include <iomanip>
 #include <sstream>
@@ -43,6 +43,7 @@ void Renderer::draw(cv::Mat& img, const Detection& det, cv::Point tagOrigin) con
         << "# of corners: " << meas.numCorners
           << "  aspect: " << meas.aspect
           << " circ: " << meas.circularity
+          << " fine corners: " << meas.fineCorners
           << " conf: " << det.color.confidence;
     string detail = stats.str();
     int font = cv::FONT_HERSHEY_SIMPLEX;

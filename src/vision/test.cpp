@@ -1,20 +1,16 @@
 #include <iostream>
 #include <opencv2/opencv.hpp>
-#include "camera.h"
-#include "color_analyzer.h"
-#include "object_finder.h"
-#include "renderer.h"
-#include "shape_analyzer.h"
+#include "vision/camera.h"
+#include "vision/color_analyzer.h"
+#include "vision/object_finder.h"
+#include "vision/renderer.h"
+#include "vision/shape_analyzer.h"
 
 using std::cout, std::endl,  cv::Mat, std::string;
 
-/*
-Test Environment compiling
-g++ -std=c++17 *.cpp -o program $(pkg-config --cflags --libs opencv4) 
-
-Running the compiled file
-$ ./vision ../testFiles/[file-name].jpg [colors.json]
-*/
+// Compile from the repository root:
+// c++ -std=c++17 -Iinclude src/vision/*.cpp -o src/vision/program $(pkg-config --cflags --libs opencv4)
+// Run: ./src/vision/program src/vision/detection/testFiles/red-green-cube.jpg
 
 // Was resizeImg(): keeps every frame the same size so the thresholds behave consistently
 static Mat resizeToWidth(const Mat& img, int targetWidth)
@@ -28,11 +24,11 @@ static Mat resizeToWidth(const Mat& img, int targetWidth)
 int main(int argc, char* argv[])
 {
     if (argc < 2) {
-        cout << "Usage: ./vision <image or video path> [colors.json]" << endl;
+        cout << "Usage: " << argv[0] << " <image, video, or camera index> [colors.json]" << endl;
         return -1;
     }
     string path = argv[1];
-    string colorsPath = (argc > 2) ? argv[2] : "detection/colors.json";
+    string colorsPath = (argc > 2) ? argv[2] : "src/vision/detection/colors.json";
 
     Camera cam(path);
     if (!cam.isOpen()) {

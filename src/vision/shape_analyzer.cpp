@@ -1,4 +1,4 @@
-#include "shape_analyzer.h"
+#include "vision/shape_analyzer.h"
 #include <algorithm>
 using std::vector, cv::Point, cv::convexHull, cv::arcLength,
 cv::approxPolyDP, cv::RotatedRect, cv::minAreaRect,
@@ -17,13 +17,19 @@ ShapeMeasurements ShapeAnalyzer::measure(const std::vector<cv::Point>& contour) 
 {
     //shape measurements
     ShapeMeasurements data;
+    if (contour.size() < 3) return data;
 
     vector<Point> hull;
     convexHull(contour, hull);
 
     double perimeter = arcLength(hull, true);
+    if (perimeter <= 0 || contourArea(hull) <= 0) return data;
     approxPolyDP(hull, data.approx, approxEpsilon * perimeter, true);
     data.numCorners = static_cast<int>(data.approx.size());
+
+    vector<Point> fineApprox;
+    approxPolyDP(hull, fineApprox, fineApproxEpsilon * perimeter, true);
+    data.fineCorners = static_cast<int>(fineApprox.size());
 
     RotatedRect rect = minAreaRect(hull);
     double w = rect.size.width, h = rect.size.height;
@@ -38,16 +44,23 @@ ShapeMeasurements ShapeAnalyzer::measure(const std::vector<cv::Point>& contour) 
 // classifyShape()
 string ShapeAnalyzer::classify(const ShapeMeasurements& data) const
 {
+    // Check curved outlines as they can generate enough corners to 'approximate' other shapes
+    if (data.circularity > roundCircMin && data.fineCorners >= 8)
+    {
+        if (data.aspect < sphereAspectMax) return "sphere";
+        return "cylinder";
+    }
     if (data.numCorners == 4) 
     {   // 2D figures
         if (data.aspect < squareAspectMax) return "square";
         return "cylinder/rectangle"; // cube has more corners
     }
-    if (data.numCorners == 6) return "cube";
-
-    if (data.circularity > roundCircMin) 
+    if (data.numCorners >= 6)
     {
-        if (data.aspect < sphereAspectMax) return "sphere";
+        if (data.fineCorners < 8) {
+            if (data.aspect < 1.2) return "cube";
+            return "rect. prism";
+        }
         return "cylinder";
     }
     return "unknown";
