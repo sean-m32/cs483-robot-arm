@@ -10,6 +10,7 @@
 
 #include "i2c_driver.hh"
 #include "util.hh"
+#include "movement/movement_util.hh"
 
 I2CDriver::I2CDriver()/*{{{*/
       : current_position({0.0, 0.0, 0.0, 0.0, 0.0, 0.0}) {
