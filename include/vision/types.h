@@ -10,12 +10,14 @@ struct Object {
     cv::Rect box;                    // bounding rectangle
 };
 
-/* Result of color classification*/
+/* Result of color classification; confidence is the dominant color's pixel fraction,
+   including when name lists multiple colors (for example, "red/green"). */
 struct ColorResult { std::string name; float confidence = 0.0f; };
 
 struct ShapeMeasurements {
     std::vector<cv::Point> approx;
     int    numCorners  = 0;
+    int    fineCorners = 0; // finer approximation reveals curved edges
     double aspect      = 0.0;
     double circularity = 0.0;
 };

@@ -10,7 +10,7 @@ public:
     explicit Camera(int index = 0); // device initialization
     explicit Camera(const std::string& path); // file initialization
     bool isOpen() const;
-    bool read(cv::Mat& frame);              // grabs one frame, returns false on failure
+    bool read(cv::Mat& frame); // grabs one frame, returns false on failure
 
 private:
     cv::VideoCapture cap_;
