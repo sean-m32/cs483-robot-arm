@@ -47,5 +47,19 @@ bool RobotArm::moveTo(double waist_angle, double shoulder_angle, double elbow_an
 }
 
 void RobotArm::readCurrentAngles(double& waist_angle, double& shoulder_angle, double& elbow_angle, double& wrist_pitch_angle, double& wrist_roll_angle, double& claw_angle) {
-  printf("Reading current angles of the robot arm segments... (Not implemented yet)\n");
+  Position curr = driver.get_current_position();
+  for (int i = 1; i <= 6; ++i) {
+    case 1:
+      printf("Current position of servo 1 (waist): %f\n", curr.angle_1);
+    case 2:
+      printf("Current position of servo 2 (shoulder): %f\n", curr.angle_2);
+    case 3:
+      printf("Current position of servo 3 (elbow): %f\n", curr.angle_3);
+    case 4:
+      printf("Current position of servo 4 (wrist pitch): %f\n", curr.angle_4);
+    case 5:
+      printf("Current position of servo 5 (wrist roll): %f\n", curr.angle_5);
+    case 6:
+      printf("Current position of servo 6 (claw): %f\n", curr.angle_6);
+  }
 }
