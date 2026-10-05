@@ -1,12 +1,14 @@
 #pragma once
+#include "i2c_driver.hh"
 
 class ArmSegment {
   private:
-    int servo_id;
+    I2CDriver& driver;
+    uint8_t servo_id;
     double min_angle;
     double max_angle;
 
   public:
-    ArmSegment(int id, double min, double max);
+    ArmSegment(I2CDriver& driver, int id, double min, double max);
     bool moveTo(double angle);
 };  
