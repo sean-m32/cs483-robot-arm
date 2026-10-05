@@ -5,7 +5,7 @@
 #include "util.hh"
 
 bool RobotArm::motionPlanning(double x, double y, double z) {
-  printf("Calculating angles for the arm to reach position (%.2f, %.2f, %.2f)...\n", x, y, z);
+  printf("Calculating angles for the arm to reach position (%.2f, %.2f, %.2f)...", x, y, z);
 
   // For now, we will just calculate the angles for the arm to reach (x, y) position in 2D space.
   double wrist_pitch  = deg_to_rad(WRIST_PITCH);
@@ -16,7 +16,7 @@ bool RobotArm::motionPlanning(double x, double y, double z) {
   // Calculate the position of the wrist (x_wrist, y_wrist)
   double x_wrist = x - L3 * cos(wrist_pitch);
   double y_wrist = y - L3 * sin(wrist_pitch);
-  printf("Wrist position: (%.2f, %.2f)\n", x_wrist, y_wrist);
+  printf("\nWrist position: (%.2f, %.2f)\n", x_wrist, y_wrist);
 
   // Angle of wrist relative to the shoulder
   double theta12 = rad_to_deg(atan2(y_wrist, x_wrist));

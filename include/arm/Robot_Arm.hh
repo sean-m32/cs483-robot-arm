@@ -44,4 +44,8 @@ class RobotArm {
         double& wrist_pitch_angle,
         double& wrist_roll_angle,
         double& claw_angle);
+
+    void moveToHomePosition() {
+      moveTo(90, 45, 90, 170, 90, 130);
+    }
 };

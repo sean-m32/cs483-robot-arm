@@ -5,16 +5,16 @@
 #include <sstream>
 #include <string>
 #include "util.hh"
-// #include "movement/movement_util.hh"
+#include "movement/movement_util.hh"
 
 bool motionPlanning(double x, double y, double z) {
   printf("Calculating angles for the arm to reach position (%.2f, %.2f, %.2f)...\n", x, y, z);
 
   // For now, we will just calculate the angles for the arm to reach (x, y) position in 2D space.
-  double wrist_pitch  = deg_to_rad(-89);
-  double L1           = 3.5;
-  double L2           = 3.5;
-  double L3           = 7.5;
+  double wrist_pitch  = deg_to_rad(WRIST_PITCH);
+  double L1           = UPPER_ARM_LENGTH;
+  double L2           = FOREARM_LENGTH;
+  double L3           = WRIST_LENGTH;
 
   // Calculate the position of the wrist (x_wrist, y_wrist)
   double x_wrist = x - L3 * cos(wrist_pitch);
@@ -47,7 +47,7 @@ int main() {
     printf("Enter target position (x y z), or 'q' to quit: ");
 
     if (!std::getline(std::cin, line)) {
-      break;  // Also exit cleanly if input ends
+      break;
     }
 
     std::istringstream input(line);
