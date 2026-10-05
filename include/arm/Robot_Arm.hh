@@ -3,7 +3,7 @@
 #include "Arm_Segment.hh"
 #include "movement/movement_util.hh"
 #include "util.hh"
-
+#include "i2c_driver.hh"
 
 class RobotArm {
   private:
@@ -13,10 +13,12 @@ class RobotArm {
     ArmSegment wrist_pitch;
     ArmSegment wrist_roll;
     ArmSegment claw;
+    I2CDriver& driver;
 
   public:
-    RobotArm()
-    : waist(1, ANGLE_MIN, ANGLE_MAX),
+    RobotArm(I2CDriver& i2c_driver)
+    : driver(i2c_driver),
+      waist(1, ANGLE_MIN, ANGLE_MAX),
       shoulder(2, ANGLE_MIN, ANGLE_MAX),
       elbow(3, ANGLE_MIN, ANGLE_MAX),
       wrist_pitch(4, WRIST_PITCH, WRIST_PITCH),

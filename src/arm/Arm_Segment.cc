@@ -1,16 +1,27 @@
 #include "arm/Arm_Segment.hh"
 #include "movement/movement_util.hh"
 #include <iostream>
+#include "i2c_driver.hh"
 
-ArmSegment::ArmSegment(int id, double min_angle, double max_angle) : servo_id(id), min_angle(min_angle), max_angle(max_angle) {}
+class I2CDriver;  // forward declaration
 
-bool ArmSegment::moveTo(double angle) {
-  if (angle < min_angle || angle > max_angle) {
-    std::cerr << "Angle " << angle << " is out of range for servo " << servo_id << std::endl;
-    return false;
+class ArmSegment {
+  I2CDriver& driver;
+  int servo_id;
+  double min_angle;
+  double max_angle;
+
+public:
+  ArmSegment(I2CDriver& driver, int id, double min, double max);
+
+  bool moveTo(double angle) {
+    if (angle < min_angle || angle > max_angle) {
+      std::cerr << "Error: Angle " << angle << " is out of range for servo " << servo_id << "." << std::endl;
+      return false;
+    }
+
+    I2CMessage move_servo = {servo_id, angle, 500.0};
+    driver.submit_message(move_servo);
+    return true;
   }
-  int pos = angle_to_pos(angle);
-
-  // Send the position to the servo using I2C
-  return true;
-}
+};
