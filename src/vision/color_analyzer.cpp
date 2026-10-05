@@ -1,4 +1,4 @@
-#include "color_analyzer.h"
+#include "vision/color_analyzer.h"
 #include <iostream>
 using std::string, cv::FileStorage, std::cerr, std::endl, std::vector,
 cv::FileNode, cv::Mat, cv::inRange, cv::bitwise_or,
@@ -56,7 +56,7 @@ Mat ColorAnalyzer::anyColorMask(const Mat& frame) const
     return result;
 }
 
-// For each color in an object, determine a dominating color
+// Determine the dominant color, or label multiple significant colors on one object.
 ColorResult ColorAnalyzer::analyze(const cv::Mat& frame, const Object& obj) const
 {
     ColorResult result;
@@ -73,18 +73,28 @@ ColorResult ColorAnalyzer::analyze(const cv::Mat& frame, const Object& obj) cons
     int objPixels = countNonZero(objMask);
     if (objPixels == 0) return result;
 
+    vector<string> significantColors;
+
     for (const ColorRange& color : colors_) {
         Mat inColor, overlap;
         inColor = maskFor(hsv, color);
         bitwise_and(inColor, objMask, overlap);
 
         float fraction = static_cast<float>(countNonZero(overlap)) / objPixels;
+        if (fraction >= minColorFraction && fraction > 0)
+            significantColors.push_back(color.name);
         if (fraction > result.confidence) {
             result.confidence = fraction;
             result.name = color.name;
         }
     }
 
-    if (result.confidence < minFraction) result.name = "unknown";
+    if (significantColors.size() > 1) {
+        result.name = significantColors.front();
+        for (size_t i = 1; i < significantColors.size(); ++i)
+            result.name += "/" + significantColors[i];
+    } else if (result.confidence < minFraction) {
+        result.name = "unknown";
+    }
     return result;
 }
