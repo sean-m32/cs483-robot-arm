@@ -7,23 +7,23 @@
 
 class RobotArm {
   private:
+    I2CDriver& driver;
     ArmSegment waist;
     ArmSegment shoulder;
     ArmSegment elbow;    
     ArmSegment wrist_pitch;
     ArmSegment wrist_roll;
     ArmSegment claw;
-    I2CDriver& driver;
 
   public:
     RobotArm(I2CDriver& i2c_driver)
     : driver(i2c_driver),
-      waist(1, ANGLE_MIN, ANGLE_MAX),
-      shoulder(2, ANGLE_MIN, ANGLE_MAX),
-      elbow(3, ANGLE_MIN, ANGLE_MAX),
-      wrist_pitch(4, WRIST_PITCH, WRIST_PITCH),
-      wrist_roll(5, ANGLE_MIN, ANGLE_MAX),
-      claw(6, ANGLE_MIN, ANGLE_MAX) {}
+      waist(driver, 1, ANGLE_MIN, ANGLE_MAX),
+      shoulder(driver, 2, ANGLE_MIN, ANGLE_MAX),
+      elbow(driver, 3, ANGLE_MIN, ANGLE_MAX),
+      wrist_pitch(driver, 4, WRIST_PITCH, WRIST_PITCH),
+      wrist_roll(driver, 5, ANGLE_MIN, ANGLE_MAX),
+      claw(driver, 6, ANGLE_MIN, ANGLE_MAX) {}
 
     // Motion Planning IK : Currently just calculates angles for the arm to reach (x, y) position.
     bool motionPlanning(double x, double y, double z);
