@@ -213,7 +213,7 @@ void drawDetectedObject(Mat& img, const Detection& data, int numDetections){
     polylines(img, data.singleContour, true, greenOutline, 2);    
 
     //this is for the circles showing detected corners
-    for (int i =0; i<data.measurements.approx.size(); i++){
+    for (size_t i =0; i<data.measurements.approx.size(); i++){
         circle(img, data.measurements.approx[i], 10, Scalar(255, 0, 0), 1, 8, 0);
     }
 
@@ -264,23 +264,24 @@ int main(int argc, char* argv[]){
     }
     string path = argv[1];
 
-    bool isVideo  = path.find(".mp4") != string::npos;
+    // bool isVideo  = path.find(".mp4") != string::npos;
+    bool isVideo = true;
 
-    VideoCapture cap;
+    VideoCapture cap(0);
     Mat stillImage;
 
-    if (isVideo) {
-        cap.open(path);
-        if (!cap.isOpened()) {
-            cout << "Could not open video: " << path << endl;
-            return -1;
-        }
-    } else {
-        stillImage = loadImg(path);
-        if (stillImage.empty()){
-            return -1;
-        } 
-    }
+    // if (isVideo) {
+    //     cap.open(path);
+    //     if (!cap.isOpened()) {
+    //         cout << "Could not open video: " << path << endl;
+    //         return -1;
+    //     }
+    // } else {
+    //     stillImage = loadImg(path);
+    //     if (stillImage.empty()){
+    //         return -1;
+    //     } 
+    // }
 
     vector<ColorRange> colors = loadColors("colors.json");
     if (colors.empty()) {
