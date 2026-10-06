@@ -38,7 +38,7 @@ bool RobotArm::motionPlanning(double x, double y, double z) {
   
 
   printf("Calculated angles: Shoulder: %.2f, Elbow: %.2f, Wrist Pitch: %.2f, Waist: %.2f\n", phi1, phi2, phi3, phi4);
-
+  moveTo(phi4, phi1, phi2, phi3, 90, 130);
   return true;
 }
 
