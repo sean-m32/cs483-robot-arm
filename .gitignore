@@ -2,3 +2,7 @@
 .vscode/*
 bin
 bin/*
+html
+html/*
+latex
+latex/*
