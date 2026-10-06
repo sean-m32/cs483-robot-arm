@@ -7,6 +7,11 @@
 bool RobotArm::motionPlanning(double x, double y, double z) {
   printf("Calculating angles for the arm to reach position (%.2f, %.2f, %.2f)...", x, y, z);
 
+  // Calculate Waist Angle
+  double phi4 = 180 - (rad_to_deg(atan2(x, z)));
+  double origin_to_target_distance = sqrt(x * x + z * z);
+  double& j = origin_to_target_distance;
+
   // For now, we will just calculate the angles for the arm to reach (x, y) position in 2D space.
   double wrist_pitch  = deg_to_rad(WRIST_PITCH);
   double L1           = UPPER_ARM_LENGTH;
@@ -14,7 +19,7 @@ bool RobotArm::motionPlanning(double x, double y, double z) {
   double L3           = WRIST_LENGTH;
 
   // Calculate the position of the wrist (x_wrist, y_wrist)
-  double x_wrist = x - L3 * cos(wrist_pitch);
+  double x_wrist = j - L3 * cos(wrist_pitch);
   double y_wrist = y - L3 * sin(wrist_pitch);
   printf("\nWrist position: (%.2f, %.2f)\n", x_wrist, y_wrist);
 
@@ -30,8 +35,7 @@ bool RobotArm::motionPlanning(double x, double y, double z) {
   double theta2 = (theta12 + theta13) + (rad_to_deg(acos((dist_to_wrist * dist_to_wrist - L1 * L1 - L2 * L2) / (-2 * L1 * L2)))) - 180;
   double phi3 = 270 - ((180 - theta2) + rad_to_deg(wrist_pitch));
 
-  // Waist angle
-  double phi4 = 180 - (rad_to_deg(atan2(x, z)));
+  
 
   printf("Calculated angles: Shoulder: %.2f, Elbow: %.2f, Wrist Pitch: %.2f, Waist: %.2f\n", phi1, phi2, phi3, phi4);
 
