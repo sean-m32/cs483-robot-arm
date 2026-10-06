@@ -10,6 +10,7 @@ class ColorAnalyzer {
 public:
     /* Thresholding values */
     float minFraction = 0.5; // percentage covered to be considered x color
+    float minColorFraction = 0.2; // minimum coverage for each color in a multicolor label
     /* Color Definitions */
     bool loadColors(const std::string& path);
     cv::Mat anyColorMask(const cv::Mat& frame) const;

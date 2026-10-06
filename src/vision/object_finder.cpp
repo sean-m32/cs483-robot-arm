@@ -1,4 +1,4 @@
-#include "object_finder.h"
+#include "vision/object_finder.h"
 using std::vector, cv::Mat;
 
 Mat ObjectFinder::makeMask(const cv::Mat& frame) const 
@@ -21,6 +21,9 @@ Mat ObjectFinder::clean(const cv::Mat& mask) const
     Mat out;
     cv::erode (mask, out, cv::Mat(), cv::Point(-1, -1), cleanPasses);
     cv::dilate(out,  out, cv::Mat(), cv::Point(-1, -1), cleanPasses);
+    // Fill small gaps after opening, including seams between colored faces.
+    cv::dilate(out, out, cv::Mat(), cv::Point(-1, -1), cleanPasses);
+    cv::erode (out, out, cv::Mat(), cv::Point(-1, -1), cleanPasses);
     return out;
 }
 
