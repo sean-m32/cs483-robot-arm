@@ -289,25 +289,29 @@ int main(int argc, char* argv[]){
     string path = argv[1];
 
     // treat these extensions as video, everything else as an image
+    bool isCamera = !path.empty() && all_of(path.begin(), path.end(), ::isdigit);
     bool isStream = path.rfind("http://", 0) == 0;
-    bool isVideo  = isStream ||
-                    path.find(".mp4") != string::npos;
+    bool isVideo  = isCamera || isStream || path.find(".mp4") != string::npos;
     // bool isLive = path.find
 
     VideoCapture cap;
     Mat stillImage;
 
     if (isVideo) {
-        cap.open(path);
+        if (isCamera) {
+            cap.open(stoi(path), CAP_V4L2);
+        } else {
+            cap.open(path);
+        }
         if (!cap.isOpened()) {
-            cout << "Could not open video: " << path << endl;
+            cout << "Could not open video/camera: " << path << endl;
             return -1;
         }
     } else {
         stillImage = loadImg(path);
-        if (stillImage.empty()){
+        if (stillImage.empty()) {
             return -1;
-        } 
+        }
     }
 
     vector<ColorRange> colors = loadColors("colors.json");
@@ -335,11 +339,11 @@ int main(int argc, char* argv[]){
         if (isVideo) {
             cap >> frame;
             if (frame.empty()) {
-                if (isStream) {
+                if (isStream || isCamera) {
                     cout << "Stream lost" << endl;
                     break;
                 }
-                cap.set(CAP_PROP_POS_FRAMES, 0);//will loop the mp4 file
+                cap.set(CAP_PROP_POS_FRAMES, 0); // loop the mp4 file
                 continue;
             }
         } else {
