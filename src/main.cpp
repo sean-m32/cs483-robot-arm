@@ -84,21 +84,33 @@ int main() {
   Position curr = driver.get_current_position();
   std::cout << "Current position: " << curr.angle_1 << ", " << curr.angle_2 << std::endl;
 
-  I2CMessage move_base_servo = {1, 90.0, 500.0};
-  I2CMessage move_shoulder_servo = {2, 90.0, 500.0};
-  I2CMessage move_elbow_servo = {3, 90.0, 500.0};
-  I2CMessage move_wrist_servo = {4, 90.0, 500.0};
-  I2CMessage move_twist_servo = {5, 90.0, 500.0};
-  I2CMessage move_claw_servo = {6, 90.0, 500.0};
-  driver.submit_message(&move_base_servo);
-  driver.submit_message(&move_shoulder_servo);
-  driver.submit_message(&move_elbow_servo);
-  driver.submit_message(&move_wrist_servo);
-  driver.submit_message(&move_twist_servo);
-  driver.submit_message(&move_claw_servo);
-  while(true) {
-    sleep(1);
-    if (sigint_caught) break;
+  // I2CMessage move_base_servo = {1, 90.0, 500.0};
+  // I2CMessage move_shoulder_servo = {2, 90.0, 500.0};
+  // I2CMessage move_elbow_servo = {3, 90.0, 500.0};
+  // I2CMessage move_wrist_servo = {4, 90.0, 500.0};
+  // I2CMessage move_twist_servo = {5, 90.0, 500.0};
+  // I2CMessage move_claw_servo = {6, 90.0, 500.0};
+  // driver.submit_message(move_base_servo);
+  // driver.submit_message(move_shoulder_servo);
+  // driver.submit_message(move_elbow_servo);
+  // driver.submit_message(move_wrist_servo);
+  // driver.submit_message(move_twist_servo);
+  // driver.submit_message(move_claw_servo);
+  // while(true) {
+  //   sleep(1);
+  //   if (sigint_caught) break;
+  // }
+
+  double base_angle = 0.0;
+  I2CMessage move_base_servo = {1, base_angle, 1000.0};
+
+  while(!sigint_caught) {
+    driver.submit_message(move_base_servo);
+    
+    if (base_angle < 270.0) base_angle += 30.0;
+    else base_angle -= 30.0;
+    move_base_servo.target_angle = base_angle;
+    sleep(2);
   }
   return 0;
 }

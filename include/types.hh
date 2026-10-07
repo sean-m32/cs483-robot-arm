@@ -2,11 +2,6 @@
 
 #include <cstdint>
 
-#define POS_MIN 900
-#define POS_MAX 3100
-#define ANGLE_MIN 0
-#define ANGLE_MAX 180
-
 struct I2CMessage {
   uint8_t servo_id;
   double target_angle;

@@ -4,6 +4,6 @@
 
 void sleep_ms(int ms);
 
-double pos_to_angle(int pos);
+double deg_to_rad(double deg);
 
-int angle_to_pos(double angle);
+double rad_to_deg(double rad);

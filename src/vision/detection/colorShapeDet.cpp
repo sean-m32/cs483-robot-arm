@@ -294,7 +294,7 @@ int main(int argc, char* argv[]){
     bool isVideo  = isCamera || isStream || path.find(".mp4") != string::npos;
     // bool isLive = path.find
 
-    VideoCapture cap;
+    VideoCapture cap(0);
     Mat stillImage;
 
     if (isVideo) {
