@@ -19,7 +19,7 @@ struct ShapeMeasurements {
     double aspect;
     double circularity;
     int fineCorners; //this is to see if the corners are curved or not
-    // double solidity; //this is going to be area / hull to combat glare
+    double solidity; //this is going to be area / hull to combat glare and random blobs as detections
 };
 
 struct Detection {
@@ -112,7 +112,7 @@ ShapeMeasurements shapeData(const vector<Point>& singleContour){
 
     double area = contourArea(hull);
     dataResult.circularity = 4 * CV_PI * area / (perimeter * perimeter);
-    // dataResult.solidity = contourArea(singleContour) / area;
+    dataResult.solidity = contourArea(singleContour) / area;
     
     return dataResult;
 }
@@ -125,28 +125,44 @@ string classifyShape(const ShapeMeasurements& data){
             return "cylinder";
         }
     }else if(data.numCorners == 4){ //2D figures
-        if (data.aspect < 1.1){
-            return "cube"; //cube has more corners lol
-        }else{
-            return "cylinder/rectangle"; //needs better ident
-        }
+        return "rectangle/square";
     }else if (data.numCorners >= 6){
-        if (data.fineCorners < 8){
-            //means it has straight lines and barely any curves
-            if (data.aspect < 1.2){
-                return "cube";
-            }else{
-                return "rect. prism";
-            }  
-        }else{
-            return "cylinder";
+        int curvedVotes = 0;
+        /*
+        basically, in real testing the limits are much finer, and have a lot more overlap
+
+        so need a way to be able to differentiate between then when the limits are overlapping
+        introducing the voting system! 
+        where depending on how many votes it has, it decides if it's a cylinder, cube, or rect. prism 
+        */
+        if (data.numCorners >= 7){ //cylinders usually had more than 7 corners
+            curvedVotes++;
+        }      
+        if (data.circularity >= 0.895){
+            curvedVotes++;
         }
-    }else if (data.circularity > 0.7){
-        if (data.aspect < 1.1){
-            return "sphere";
-        }else{
-            return "cylinder";
+        if (data.aspect < 1.56){
+            curvedVotes++;
         }
+
+        if (curvedVotes >= 2) {
+            return "cylinder";
+        } else if (data.aspect < 1.2) {
+            return "cube";
+        } else {
+            return "rect. prism";
+        }
+
+        // if (data.fineCorners <= 13){
+        //     //means it has straight lines and barely any curves
+        //     if (data.aspect < 1.2){
+        //         return "cube";
+        //     }else{
+        //         return "rect. prism";
+        //     }  
+        // }else{
+        //     return "cylinder";
+        // }
     }else{
         return  "unknown";
     }
@@ -173,7 +189,7 @@ vector<Detection> detectObjects(Mat& hsv_values, const ColorRange& currentColor)
     //we need to loop through the data for the multiple blocks to show at the same time
     for (size_t i = 0; i < contours.size(); i++){
         //
-        if (contourArea(contours[i]) < 300){
+        if (contourArea(contours[i]) < 400){
             continue; //this will skip the small specks
         }
 
@@ -185,6 +201,11 @@ vector<Detection> detectObjects(Mat& hsv_values, const ColorRange& currentColor)
         shapeDetection.measurements = shapeData(contours[i]);
         shapeDetection.shape = classifyShape(shapeDetection.measurements);
         shapeDetection.colorName = currentColor.name;
+        //need to combat the glare and objects that aren't actually objects (AKA false detections)
+        if (shapeDetection.measurements.solidity < 0.88){
+            continue; //basically skip the false detections
+        }
+
 
         results.push_back(shapeDetection);
     }
@@ -213,7 +234,7 @@ void drawDetectedObject(Mat& img, const Detection& data, int numDetections){
     polylines(img, data.singleContour, true, greenOutline, 2);    
 
     //this is for the circles showing detected corners
-    for (size_t i =0; i<data.measurements.approx.size(); i++){
+    for (unsigned int i =0; i<data.measurements.approx.size(); i++){
         circle(img, data.measurements.approx[i], 10, Scalar(255, 0, 0), 1, 8, 0);
     }
 
@@ -223,7 +244,10 @@ void drawDetectedObject(Mat& img, const Detection& data, int numDetections){
     //this is for a better label output 
     string title = data.colorName + " " + data.shape;
     ostringstream stats;
-    stats << fixed << setprecision(2) << "# of corners: " << data.measurements.numCorners << "  aspect: " << data.measurements.aspect << " circ: " << data.measurements.circularity << " fine cont.: " << data.measurements.fineCorners;
+
+    //the line below can be commented out when NOT debugging
+    // stats << fixed << setprecision(2) << "# of corners: " << data.measurements.numCorners << "  aspect: " << data.measurements.aspect << " circ: " << data.measurements.circularity << " fine cont.: " << data.measurements.fineCorners << " solid? " << data.measurements.solidity;
+    
     string detail = stats.str();
     int font = FONT_HERSHEY_SIMPLEX;
     int base = 0;
@@ -264,37 +288,40 @@ int main(int argc, char* argv[]){
     }
     string path = argv[1];
 
-    // bool isVideo  = path.find(".mp4") != string::npos;
-    bool isVideo = true;
+    // treat these extensions as video, everything else as an image
+    bool isCamera = !path.empty() && all_of(path.begin(), path.end(), ::isdigit);
+    bool isStream = path.rfind("http://", 0) == 0;
+    bool isVideo  = isCamera || isStream || path.find(".mp4") != string::npos;
+    // bool isLive = path.find
 
     VideoCapture cap(0);
     Mat stillImage;
 
-    // if (isVideo) {
-    //     cap.open(path);
-    //     if (!cap.isOpened()) {
-    //         cout << "Could not open video: " << path << endl;
-    //         return -1;
-    //     }
-    // } else {
-    //     stillImage = loadImg(path);
-    //     if (stillImage.empty()){
-    //         return -1;
-    //     } 
-    // }
+    if (isVideo) {
+        if (isCamera) {
+            cap.open(stoi(path), CAP_V4L2);
+        } else {
+            cap.open(path);
+        }
+        if (!cap.isOpened()) {
+            cout << "Could not open video/camera: " << path << endl;
+            return -1;
+        }
+    } else {
+        stillImage = loadImg(path);
+        if (stillImage.empty()) {
+            return -1;
+        }
+    }
 
     vector<ColorRange> colors = loadColors("colors.json");
     if (colors.empty()) {
         cout << "No colors loaded" << endl;
         return -1;
-    }
-    // if(resized_img.empty()){
-    //     cout << "Could not read the image" << endl;
-    //     return -1;
-    // } 
+    } 
 
     String shape = "";
-    int corners = 0;
+    // int corners = 0;
 
     //this is for debugging purposes
     Mat currentHSV;
@@ -312,7 +339,11 @@ int main(int argc, char* argv[]){
         if (isVideo) {
             cap >> frame;
             if (frame.empty()) {
-                cap.set(CAP_PROP_POS_FRAMES, 0); //will loop the mp4 file
+                if (isStream || isCamera) {
+                    cout << "Stream lost" << endl;
+                    break;
+                }
+                cap.set(CAP_PROP_POS_FRAMES, 0); // loop the mp4 file
                 continue;
             }
         } else {
@@ -338,7 +369,7 @@ int main(int argc, char* argv[]){
             break;
         }
         if (k == ' ') {
-            waitKey(0);   //pause until any key is pressed then repeat
+            waitKey(0);//pause until any key is pressed then repeat
         }
         
         //this is for the range detection
