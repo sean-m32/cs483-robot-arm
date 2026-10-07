@@ -30,6 +30,16 @@ ShapeMeasurements ShapeAnalyzer::measure(const std::vector<cv::Point>& contour) 
     vector<Point> fineApprox;
     approxPolyDP(hull, fineApprox, fineApproxEpsilon * perimeter, true);
     data.fineCorners = static_cast<int>(fineApprox.size());
+    /* How much of the outline consists of long straight segments 
+    Curves tend to have shorter segments, a straight edge is defined by percentage
+    of perimeter covered*/
+    for (size_t i = 0; i < fineApprox.size(); ++i) {
+        double length = cv::norm(fineApprox[i] - fineApprox[(i + 1) % fineApprox.size()]);
+        if (length > 0.1 * perimeter) {
+            ++data.straightEdges;
+            data.straightFraction += length / perimeter;
+        }
+    }
 
     RotatedRect rect = minAreaRect(hull);
     double w = rect.size.width, h = rect.size.height;
@@ -44,8 +54,16 @@ ShapeMeasurements ShapeAnalyzer::measure(const std::vector<cv::Point>& contour) 
 // classifyShape()
 string ShapeAnalyzer::classify(const ShapeMeasurements& data) const
 {
+
+    // Tackles a problem caused by noise, noisy cube corners are very similar to cylinders
+    // Multiple visible faces can leave extra long edges even with four coarse corners.
+    if (data.straightEdges >= 5 && data.straightFraction >= straightFractionMin) {
+        if (data.aspect < cubeAspectMax) return "cube";
+        return "rect. prism";
+    }
     // Check curved outlines as they can generate enough corners to 'approximate' other shapes
-    if (data.circularity > roundCircMin && data.fineCorners >= 8)
+    if (data.circularity > roundCircMin && data.fineCorners >= 8 &&
+        data.straightFraction < straightFractionMin)
     {
         if (data.aspect < sphereAspectMax) return "sphere";
         return "cylinder";
