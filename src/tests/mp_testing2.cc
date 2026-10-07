@@ -13,16 +13,18 @@ bool motionPlanning(double x, double y, double z) {
   // Calculate Waist Angle
   double phi4 = 90 - (rad_to_deg(atan2(x, z)));
   double origin_to_target_distance = sqrt(x * x + z * z);
+  double& j = origin_to_target_distance;
   printf("Origin to target distance (j): %.2f\n", origin_to_target_distance);
 
   // For now, we will just calculate the angles for the arm to reach (x, y) position in 2D space.
-  double wrist_pitch  = deg_to_rad(WRIST_PITCH);
+  double wrist_pitch  = origin_to_target_distance > 6.5 ? deg_to_rad(-65) : deg_to_rad(-89);
   double L1           = UPPER_ARM_LENGTH;
   double L2           = FOREARM_LENGTH;
   double L3           = WRIST_LENGTH;
 
+  printf("Wrist pitch angle: %.2f degrees\n", rad_to_deg(wrist_pitch));
   // Calculate the position of the wrist (x_wrist, y_wrist)
-  double x_wrist = origin_to_target_distance - L3 * cos(wrist_pitch);
+  double x_wrist = j - L3 * cos(wrist_pitch);
   double y_wrist = y - L3 * sin(wrist_pitch);
   printf("\nWrist position: (%.2f, %.2f)\n", x_wrist, y_wrist);
 

@@ -21,7 +21,7 @@ class RobotArm {
       waist(driver, 1, ANGLE_MIN, ANGLE_MAX),
       shoulder(driver, 2, ANGLE_MIN, ANGLE_MAX),
       elbow(driver, 3, ANGLE_MIN, ANGLE_MAX),
-      wrist_pitch(driver, 4, WRIST_PITCH, WRIST_PITCH),
+      wrist_pitch(driver, 4, ANGLE_MIN, ANGLE_MAX),
       wrist_roll(driver, 5, ANGLE_MIN, ANGLE_MAX),
       claw(driver, 6, ANGLE_MIN, ANGLE_MAX) {}
 

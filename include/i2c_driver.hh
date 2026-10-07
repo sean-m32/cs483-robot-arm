@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <cstdint>
+#include <atomic>
 #include <queue>
 #include <memory>
 #include <mutex>
@@ -31,7 +32,7 @@ class I2CDriver {
   /**
    * @brief Message submission function for sending data to the servos
    */
-  void submit_message(I2CMessage* msg);
+  void submit_message(const I2CMessage& msg);
 
   /**
    * @brief Retrieve most recent position readings
@@ -49,14 +50,14 @@ class I2CDriver {
   int i2c_fd; // File descriptor for i2c bus
   std::thread write_thread;
   std::thread read_thread;
-  std::queue<I2CMessage*> msg_queue;
+  std::queue<I2CMessage> msg_queue;
 
   Position current_position; // most recent position data
   std::mutex current_position_mutex; // mutex protecting position data
   std::mutex i2c_bus_mutex; // mutex protecting I2C bus
   std::mutex queue_mutex; // mutex protecting message queue
 
-  bool interrupted; // Keeps the read/write threads running (only set on program termination)
+  std::atomic<bool> interrupted; // Keeps the read/write threads running (only set on program termination)
 
   /**
    * @brief Function that directly performs writes to the bus

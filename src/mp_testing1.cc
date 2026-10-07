@@ -14,6 +14,8 @@ int main() {
   I2CDriver driver;
   RobotArm arm(driver);
 
+  arm.moveTo(90, 100, 100, 100, 100, 130); // Move to a safe starting position
+
   std::string line;
 
   while (true) {

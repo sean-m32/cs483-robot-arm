@@ -13,7 +13,8 @@
 #include "movement/movement_util.hh"
 
 I2CDriver::I2CDriver()/*{{{*/
-      : current_position({0.0, 0.0, 0.0, 0.0, 0.0, 0.0}) {
+      : current_position({0.0, 0.0, 0.0, 0.0, 0.0, 0.0}),
+        interrupted(false) {
   i2c_fd = open(I2C_BUS, O_RDWR);
   if (i2c_fd < 0) {
     std::cerr << "Failed to open I2C bus: " << errno << " " << strerror(errno) << "." << std::endl;
@@ -82,7 +83,7 @@ int I2CDriver::read(uint8_t id, void* dst) {/*{{{*/
   return bytes_read;
 }/*}}}*/
 
-void I2CDriver::submit_message(I2CMessage* msg) {/*{{{*/
+void I2CDriver::submit_message(const I2CMessage& msg) {/*{{{*/
   std::lock_guard queue_lock(this->queue_mutex);
   this->msg_queue.push(msg);
 }/*}}}*/
@@ -95,27 +96,25 @@ void I2CDriver::write_loop() {/*{{{*/
   // 4. Assemble a buffer for the most recent message
   // 5. Acquire the bus mutex and write the message to the mutex
   // 6. Check that we actually wrote 5 bytes to the I2C bus
-  I2CMessage* current_msg = nullptr;
   while(!(this->interrupted)) {
-    current_msg = nullptr;
+    I2CMessage current_msg{};
+    bool has_message = false;
     {
       // Acquire the queue and get its most recent message
       std::lock_guard queue_lock(this->queue_mutex);
       if (!(this->msg_queue.empty())) {
         current_msg = this->msg_queue.front();
         this->msg_queue.pop();
-      }
-      else {
-        current_msg = nullptr;
+        has_message = true;
       }
     }
 
-    if (current_msg == nullptr) continue;
+    if (!has_message) continue;
 
     // assemble the buffer
-    uint16_t pos = angle_to_pos(current_msg->target_angle);
-    uint16_t move_ms = current_msg->motion_time_ms;
-    uint8_t reg = 0x10 + current_msg->servo_id;
+    uint16_t pos = angle_to_pos(current_msg.target_angle);
+    uint16_t move_ms = current_msg.motion_time_ms;
+    uint8_t reg = 0x10 + current_msg.servo_id;
 
     uint8_t write_buf[5] = {
       reg,

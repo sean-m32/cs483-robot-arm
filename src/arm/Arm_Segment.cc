@@ -13,6 +13,6 @@ bool ArmSegment::moveTo(double angle) {
     }
 
     I2CMessage move_servo = {servo_id, angle, 500.0};
-    driver.submit_message(&move_servo);
+    driver.submit_message(move_servo);
     return true;
   }
