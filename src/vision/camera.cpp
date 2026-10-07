@@ -26,9 +26,10 @@ Camera::Camera(const std::string& path)
         return;
     }
     
-    if (hasVideoExtension(path)) 
+    bool isStream = path.rfind("http://", 0) == 0 || path.rfind("https://", 0) == 0;
+    if (isStream || hasVideoExtension(path))
     {
-        isFile_ = true;
+        isFile_ = !isStream; // only local video files should loop at end of input
         cap_.open(path);
     } else 
     {
