@@ -35,7 +35,14 @@ vector<Object> ObjectFinder::findInMask(const cv::Mat& cleanMask, cv::Size frame
 
     for (const auto& c : contours)
     {
-        if (cv::contourArea(c) < minArea) continue;
+        double area = cv::contourArea(c);
+        if (area < minArea) continue;
+        if (minSolidity > 0) {
+            vector<cv::Point> hull;
+            cv::convexHull(c, hull);
+            double hullArea = cv::contourArea(hull);
+            if (hullArea <= 0 || area / hullArea < minSolidity) continue;
+        }
         Object obj;
         obj.contour = c;
         obj.box = cv::boundingRect(c);

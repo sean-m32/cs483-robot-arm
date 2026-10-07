@@ -6,6 +6,7 @@ class ObjectFinder
 public:
     // what defines an object
     double minArea    = 500;   // size threshold 
+    double minSolidity = 0.88; // contour area / convex-hull area; set to 0 to disable
     int    minSat     = 80;    // color saturation threshold
     int    minVal     = 50;    // brightness threshold
     int    cleanPasses = 2;    // erode/dilate loops to 'clean' image
