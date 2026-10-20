@@ -1,4 +1,5 @@
 CXX=g++
+.DEFAULT_GOAL := all
 CXX_FLAGS = -Wall -Werror -Wextra -std=c++23 -g
 CXX_SUPPRESS_WARNING_FLAGS = -Wno-deprecated-enum-enum-conversion -Wno-unused-variable -Wno-unused-parameter
 CXX_FLAGS += $(CXX_SUPPRESS_WARNING_FLAGS)
@@ -16,6 +17,20 @@ LIB_FLAGS = -L/usr/lib/aarch64-linux-gnu
 LIB_FLAGS += $(LIBS:%=-l%)
 
 EXEC=bin/arm_test
+
+# State machine runner
+STATE_MACHINE_SRCS := src/tests/state_machine.cc src/control/Actions.cc src/control/Arm_State_Machine.cc src/arm/Robot_Arm.cc src/arm/Arm_Segment.cc src/i2c_driver.cc src/util.cc src/movement/movement_util.cc
+
+.PHONY: state-machine
+state-machine: bin/state_machine
+
+.PHONY: run-state-machine
+run-state-machine: bin/state_machine
+	./bin/state_machine
+
+bin/state_machine: $(STATE_MACHINE_SRCS) $(shell find include -type f)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXX_FLAGS) -Iinclude $(STATE_MACHINE_SRCS) -pthread -o $@
 
 all: $(EXEC)
 
