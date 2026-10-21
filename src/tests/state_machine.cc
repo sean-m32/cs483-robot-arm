@@ -1,7 +1,7 @@
 #include <iostream>
 
-#include "arm/Robot_Arm.hh"
-#include "control/Arm_State_Machine.hh"
+#include "arm/robot_arm.hh"
+#include "control/arm_state_machine.hh"
 #include "util.hh"
 using std::cout, std::endl;
 

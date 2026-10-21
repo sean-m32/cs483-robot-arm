@@ -1,4 +1,4 @@
-#include "control/Actions.hh"
+#include "control/actions.hh"
 #include <iostream>
 using std::cout, std::endl;
 

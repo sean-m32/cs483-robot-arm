@@ -7,8 +7,8 @@
 #include "i2c_driver.hh"
 #include "util.hh"
 #include "movement/movement_util.hh"
-#include "arm/Robot_Arm.hh"
-#include "arm/Arm_Segment.hh"
+#include "arm/robot_arm.hh"
+#include "arm/arm_segment.hh"
 
 int main() {
   I2CDriver driver;
