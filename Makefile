@@ -45,5 +45,7 @@ bin/%.o: src/%.cc
 
 clean:
 	@echo Cleaning repository...
+	@echo "  Removing bin"
 	-@rm -rf bin/*
-	-@rm $(EXEC) 2>/dev/null
+	@echo "  Removing docs"
+	-@rm -rf html/ latex/
