@@ -48,4 +48,8 @@ class RobotArm {
     void moveToHomePosition() {
       moveTo(90, 45, 90, 170, 90, 130);
     }
+
+    double getCurrentAngleOfSegment(int segment_id);
+
+    void AlignWithObject(double frame_center_x, double frame_center_y, double object_x, double object_y);
 };

@@ -79,3 +79,67 @@ void RobotArm::readCurrentAngles(double& waist_angle, double& shoulder_angle, do
     }
   }
 }
+
+double RobotArm::getCurrentAngleOfSegment(int segment_id) { // enums later
+  Position curr = driver.get_current_position();
+  switch (segment_id) {
+    case 1: return curr.angle_1; // Waist
+    case 2: return curr.angle_2; // Shoulder
+    case 3: return curr.angle_3; // Elbow
+    case 4: return curr.angle_4; // Wrist Pitch
+    case 5: return curr.angle_5; // Wrist Roll
+    case 6: return curr.angle_6; // Claw
+    default:
+      std::cerr << "Error: Invalid segment ID " << segment_id << "." << std::endl;
+      return -1.0; // Invalid segment ID
+  }
+}
+
+// PID System for aligning arm (horizontally (servo 1) and vertically (servo 3)) with the object
+void RobotArm::AlignWithObject(double frame_center_x, double frame_center_y, double object_x, double object_y) {
+  double alignment_threshold = 5.0; // Define a threshold for alignment (in pixels)
+
+  // PID parameters
+  double Kp = 0.1; // Proportional gain
+  double Ki = 0.01; // Integral gain
+  double Kd = 0.05; // Derivative gain
+
+  // Initialize PID variables
+  double error_x = 0, error_y = 0;
+  double integral_x = 0, integral_y = 0;
+  double derivative_x = 0, derivative_y = 0;
+  double previous_error_x = 0, previous_error_y = 0;
+
+  // Control loop
+  while (true) {
+    // Calculate errors
+    error_x = frame_center_x - object_x; // current_object_x should be updated with the latest detected x position of the object
+    error_y = frame_center_y - object_y; // current_object_y should be updated with the latest detected y position of the object
+
+    // Update integral and derivative terms
+    integral_x += error_x;
+    integral_y += error_y;
+    derivative_x = error_x - previous_error_x;
+    derivative_y = error_y - previous_error_y;
+
+    // Calculate control signals
+    double control_signal_x = Kp * error_x + Ki * integral_x + Kd * derivative_x;
+    double control_signal_y = Kp * error_y + Ki * integral_y + Kd * derivative_y;
+
+    // Update servo positions based on control signals
+    waist.moveTo(getCurrentAngleOfSegment(1) + control_signal_x);
+    elbow.moveTo(getCurrentAngleOfSegment(3) + control_signal_y);
+
+    // Update previous errors
+    previous_error_x = error_x;
+    previous_error_y = error_y;
+
+    // Break condition (e.g., when the arm is aligned within a certain threshold)
+    if (std::abs(error_x) < alignment_threshold && std::abs(error_y) < alignment_threshold) {
+      break;
+    }
+
+    // Sleep
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
+}
