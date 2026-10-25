@@ -13,8 +13,13 @@ int main() {
   arm.moveToHomePosition();
   cout << "Arm moved to neutral position" << endl;
   sleep_ms(2000);
-
-  Actions actions;
+  Camera camera(0);
+  Scanner scanner(camera);
+  if (!camera.isOpen() || !scanner.loadColors("src/vision/detection/colors.json")) return 1;
+  ArmSegment base(driver, 1, ANGLE_MIN, ANGLE_MAX);
+  Actions actions(base, scanner);
+  /* Example of Request*/
+  actions.setPickupRequest({"cube", "red"});
   ArmStateMachine machine(actions);
 
   // Run pickup instruction
