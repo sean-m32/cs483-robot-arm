@@ -1,22 +1,72 @@
 #include "control/actions.hh"
 #include <iostream>
-using std::cout, std::endl;
+#include "util.hh"
+#include <cmath>
 
-// Return true if action is succesful
+using std::cout;
+using std::endl;
+using std::isfinite;
+using std::vector;
+using cv::Size;
+
+Actions::Actions(ArmSegment& base, Scanner& scanner,
+                 ScanConfig config)
+    : scanner_(scanner), base_(base), config_(config) {}
+
+void Actions::setPickupRequest(const PickupRequest& request) {
+  request_ = request;
+  targetFound_ = false;
+  target_ = {};
+}
 
 bool Actions::scan() {
-  /*Possible implementation*/
-  /*There will be a region boundary of the working area ie: 0-180 degrees*/
-  // Set the arm in a position that allows it to scan the working area
-  
-  // Loop while working area remains
-    // Use vision to look for objects
-    // Store objects in a vector
-    // OR stop at condition
-    // Move the arm base
-    cout << "Implement Scan" << endl;
-    
-  return true;
+  targetFound_ = false;
+  target_ = {};
+  if ((request_.shape.empty() && request_.color.empty()) ||
+      config_.baseAngles.empty() || config_.settleMs < 0 || config_.discardFrames < 0) {
+    cout << "Scan needs at least a shape or color, and valid configuration." << endl;
+    return false;
+  }
+  for (double angle : config_.baseAngles) {
+    if (!isfinite(angle) || angle < 0 || angle > 180) {
+      cout << "Invalid scan base angle." << endl;
+      return false;
+    }
+  }
+  for (double angle : config_.baseAngles) {
+    cout << "Scanning at base angle " << angle << endl;
+    if (!base_.moveTo(angle)) return false;
+    sleep_ms(config_.settleMs);
+
+    vector<Detection> detections;
+    Size frameSize;
+    if (!scanner_.observe(detections, frameSize, config_.discardFrames)) {
+      cout << "Scan failed: could not read camera frame." << endl;
+      return false;
+    }
+    for (const auto& detection : detections) {
+      const auto& box = detection.object.box;
+      const double centerX = box.x + box.width / 2.0;
+      const double centerY = box.y + box.height / 2.0;
+      cout << "Saw " << detection.color.name << " " << detection.shape.name
+           << "\nCenter of object (pixels): (" << centerX << ", " << centerY << ")"
+           << "\nBounding box (pixels): x [" << box.x << ", " << box.x + box.width - 1
+           << "], y [" << box.y << ", " << box.y + box.height - 1 << "]"
+           << "\nBase angle: " << angle << " deg" << endl;
+    }
+    for (const auto& detection : detections) {
+      const bool shapeMatches = request_.shape.empty() || detection.shape.name == request_.shape;
+      const bool colorMatches = request_.color.empty() || detection.color.name == request_.color;
+      if (shapeMatches && colorMatches) {
+        target_ = ScanTarget{detection, frameSize, angle};
+        targetFound_ = true;
+        cout << "Target selected: " << detection.color.name << " " << detection.shape.name << endl;
+        return true;
+      }
+    }
+  }
+  cout << "Scan complete: requested object not found." << endl;
+  return false;
 }
 
 bool Actions::approach() {

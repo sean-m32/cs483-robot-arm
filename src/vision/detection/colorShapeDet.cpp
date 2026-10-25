@@ -1,3 +1,8 @@
+/**
+ * @file This file is all the original source code for the camera vision (color and shape detection)
+ * @author Jade Azahar
+ */
+
 #include <bits/stdc++.h>
 #include <opencv2/core.hpp>
 #include <opencv2/imgcodecs.hpp>
@@ -6,7 +11,9 @@
 using namespace std;
 using namespace cv;
 
-
+/**
+ * @brief
+ */
 struct ColorRange{
     /* this struct is going to have all colors with respective HSV ranges for obj ident */
     string name; 
