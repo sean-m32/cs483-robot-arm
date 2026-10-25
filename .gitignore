@@ -6,3 +6,5 @@ html
 html/*
 latex
 latex/*
+
+web/node_modules
