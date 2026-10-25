@@ -12,6 +12,24 @@ const double STABLE_TIME_THRESHOLD_SEC = 3.0;
 // Pixel distance threshold to pair detections across consecutive frames
 const double MATCH_DISTANCE_THRESHOLD = 35.0;
 
+// --------------------------------------------------------------------------------
+// HOW TO RUN:
+
+// Run this from root
+/*
+  g++ -Wall -Werror -Wextra -std=c++23 -g \
+  -Wno-deprecated-enum-enum-conversion -Wno-unused-variable -Wno-unused-parameter \
+  -I include $(pkg-config --cflags opencv4) \
+  src/tests/camera_timed_detection.cpp -o bin/camera_timed_detection \
+  $(pkg-config --libs opencv4)
+*/
+
+// Run this within src/vision/detection (because program needs access to colors.json)
+/*
+  ../../../bin/camera_timed_detection <PATH TO VIDEO>
+
+*/
+
 // ---------------------------------------------------------------------------------
 
 struct ColorRange {
