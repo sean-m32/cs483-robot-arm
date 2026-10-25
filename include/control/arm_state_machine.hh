@@ -1,6 +1,6 @@
 #pragma once
 
-#include "control/Actions.hh"
+#include "control/actions.hh"
 
 enum class State {
   Standby,

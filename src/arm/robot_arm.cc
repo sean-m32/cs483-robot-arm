@@ -1,6 +1,6 @@
 #include <iostream>
 #include <cmath>
-#include "arm/Robot_Arm.hh"
+#include "arm/robot_arm.hh"
 #include "movement/movement_util.hh"
 #include "util.hh"
 

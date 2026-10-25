@@ -1,4 +1,4 @@
-#include "control/Arm_State_Machine.hh"
+#include "control/arm_state_machine.hh"
 
 bool ArmStateMachine::runPickup() {
   if (state_ != State::Standby) return false;

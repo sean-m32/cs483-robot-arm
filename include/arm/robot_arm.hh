@@ -1,6 +1,6 @@
 #pragma once
 #include <cmath>
-#include "Arm_Segment.hh"
+#include "arm_segment.hh"
 #include "movement/movement_util.hh"
 #include "util.hh"
 #include "i2c_driver.hh"

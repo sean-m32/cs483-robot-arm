@@ -1,4 +1,4 @@
-#include "arm/Arm_Segment.hh"
+#include "arm/arm_segment.hh"
 #include "movement/movement_util.hh"
 #include <iostream>
 #include "i2c_driver.hh"

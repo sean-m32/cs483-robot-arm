@@ -197,7 +197,8 @@ vector<Detection> detectObjects(Mat& hsv_values, const ColorRange& currentColor)
         shapeDetection.singleContour = contours[i];
         shapeDetection.box = boundingRect(contours[i]);
         Moments m = moments(contours[i]);
-        shapeDetection.center = Point(m.m10 / m.m00, m.m01 / m.m00);
+        shapeDetection.center = Point(m.m10 / m.m00, m.m01 / m.m00); //this gets the center of the object, need to see if I can get the pixel coords
+        // shapeDetection.center.x 
         shapeDetection.measurements = shapeData(contours[i]);
         shapeDetection.shape = classifyShape(shapeDetection.measurements);
         shapeDetection.colorName = currentColor.name;
@@ -210,21 +211,7 @@ vector<Detection> detectObjects(Mat& hsv_values, const ColorRange& currentColor)
         results.push_back(shapeDetection);
     }
 
-    return results;
-    //now for adding the data to the result!
-    // result.largestContour = largestIndex; //we aren't using largestContour anymore
-    // result.singleContour = contours[largestIndex];
-    // result.box = boundingRect(result.singleContour);
-
-    // Moments m = moments(result.singleContour);
-    // result.center = Point(m.m10 / m.m00, m.m01 / m.m00);
-
-    // result.measurements = shapeData(result.singleContour);
-    // result.shape = classifyShape(result.measurements);
-    // result.colorName = currentColor.name;
-
-    // return true;
-     
+    return results;     
 }
 
 void drawDetectedObject(Mat& img, const Detection& data, int numDetections){
@@ -245,8 +232,14 @@ void drawDetectedObject(Mat& img, const Detection& data, int numDetections){
     string title = data.colorName + " " + data.shape;
     ostringstream stats;
 
-    //the line below can be commented out when NOT debugging
-    // stats << fixed << setprecision(2) << "# of corners: " << data.measurements.numCorners << "  aspect: " << data.measurements.aspect << " circ: " << data.measurements.circularity << " fine cont.: " << data.measurements.fineCorners << " solid? " << data.measurements.solidity;
+    //the line(s) below can be commented out when NOT debugging
+    // stats << fixed << setprecision(2) << "# of corners: " << data.measurements.numCorners 
+    // << " |  aspect: " << data.measurements.aspect 
+    // << " | circ: " << data.measurements.circularity 
+    // << " | fine cont.: " << data.measurements.fineCorners 
+    // << " | solid: " << data.measurements.solidity;
+
+    stats << fixed << setprecision(2) << "Pixel Center Coords (x,y): (" << data.center.x << ", "<< data.center.y << ")";
     
     string detail = stats.str();
     int font = FONT_HERSHEY_SIMPLEX;
@@ -274,14 +267,20 @@ with new main it's
 $ g++ object-identification.cpp -o vision $(pkg-config --cflags --libs opencv4)
 $ ./vision test-colors/red-cyl.jpg
 
+if you want to live stream from phone it's
+$ g++ object-identification.cpp -o vision $(pkg-config --cflags --libs opencv4)
+$ ./vision http://10.244.137.208:8080/video
+
+^ if live stream not working, try this:
+$ curl -I http://10.245.11.158:8080/video
+and then
+$ ./vision http://10.245.11.158:8080/video
+
+but make sure you're using CORRECT IP address
+
 */
+
 int main(int argc, char* argv[]){
-    // string image_path = samples::findFile("test-colors/red-cyl.jpg");
-    // Mat img = loadImg("test-colors/red-cyl.jpg");
-    // if (img.empty()){
-    //     return -1;
-    // }
-    // Mat resized_img = resizeImg(img, 640);
     if (argc < 2) {
         cout << "Usage: ./vision <image or video path>" << endl;
         return -1;
@@ -294,7 +293,7 @@ int main(int argc, char* argv[]){
     bool isVideo  = isCamera || isStream || path.find(".mp4") != string::npos;
     // bool isLive = path.find
 
-    VideoCapture cap(0);
+    VideoCapture cap;
     Mat stillImage;
 
     if (isVideo) {
@@ -313,6 +312,12 @@ int main(int argc, char* argv[]){
             return -1;
         }
     }
+
+    // } else if (isStream) {
+    //     cap.open(path, CAP_FFMPEG);
+    // } else {
+    //     cap.open(path);
+    // }
 
     vector<ColorRange> colors = loadColors("colors.json");
     if (colors.empty()) {
@@ -349,7 +354,7 @@ int main(int argc, char* argv[]){
         } else {
             frame = stillImage;
         }
-        Mat resized_img = resizeImg(frame, 640);
+        Mat resized_img = resizeImg(frame, 940); //originally 640, need to find a better size
 
 
         Mat hsv_values;
@@ -372,29 +377,11 @@ int main(int argc, char* argv[]){
             waitKey(0);//pause until any key is pressed then repeat
         }
         
-        //this is for the range detection
-        // Mat range1;
-        // Mat range2;
-        // Mat colorDetectionRange;
-        // Scalar lower_bound1(0, 70, 50);  // Lower H, S, V
-        // Scalar upper_bound1(10, 255, 255);  // Upper H, S, V
-        // Scalar lower_bound2(170, 70, 50);
-        // Scalar upper_bound2(179, 255, 255);
-        // inRange(hsv_values, lower_bound1, upper_bound1, range1);
-        // inRange(hsv_values, lower_bound2, upper_bound2, range2);
-        // bitwise_or(range1, range2, colorDetectionRange);
-        
         for (size_t i = 0; i < colors.size(); i++) {
             ColorRange& color = colors[i]; //will change to i once more colors are added
             // mask → contours → shape → label, for this color
-        }       
-        
-        // for (size_t i=0; i< colors.size(); i++){
-        //     Detection det;
-        //     if (detectObject(hsv_values, colors[i], det)){
-        //         drawDetectedObject(displayImage, det);
-        //     }
-        // }
+        }  
+
         int numDetections = 0;
         for (size_t i=0; i < colors.size(); i++){
             vector<Detection> shapesDetected = detectObjects(hsv_values, colors[i]);

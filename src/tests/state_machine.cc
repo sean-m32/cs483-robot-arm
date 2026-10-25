@@ -1,7 +1,7 @@
 #include <iostream>
 
-#include "arm/Robot_Arm.hh"
-#include "control/Arm_State_Machine.hh"
+#include "arm/robot_arm.hh"
+#include "control/arm_state_machine.hh"
 #include "util.hh"
 using std::cout, std::endl;
 
@@ -13,8 +13,13 @@ int main() {
   arm.moveToHomePosition();
   cout << "Arm moved to neutral position" << endl;
   sleep_ms(2000);
-
-  Actions actions;
+  Camera camera(0);
+  Scanner scanner(camera);
+  if (!camera.isOpen() || !scanner.loadColors("src/vision/detection/colors.json")) return 1;
+  ArmSegment base(driver, 1, ANGLE_MIN, ANGLE_MAX);
+  Actions actions(base, scanner);
+  /* Example of Request*/
+  actions.setPickupRequest({"cube", "red"});
   ArmStateMachine machine(actions);
 
   // Run pickup instruction
