@@ -1,13 +1,13 @@
-import { useState, useEffect } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect } from 'react'
+// import heroImg from './assets/hero.png'
+// import reactLogo from './assets/react.svg'
+// import viteLogo from './assets/vite.svg'
+// import './App.css'
 import * as ROSLIB from 'roslib';
 
 type RosLog = { level: number; name: string; msg: string };
 function App() {
-  const [count, setCount] = useState(0)
+  // const [count, setCount] = useState(0)
   
   useEffect(() => {
        const ros = new ROSLIB.Ros({ url: 'ws://localhost:9090' });
@@ -45,7 +45,8 @@ function App() {
 
   return (
     <>
-      <section id="center">
+      <h1 className="text-3xl font-bold text-blue-500">hello</h1>
+      {/* <section id="center">
         <div className="hero">
           <img src={heroImg} className="base" width="170" height="179" alt="" />
           <img src={reactLogo} className="framework" alt="React logo" />
@@ -150,7 +151,7 @@ function App() {
       </section>
 
       <div className="ticks"></div>
-      <section id="spacer"></section>
+      <section id="spacer"></section> */}
     </>
   )
 }
