@@ -255,7 +255,7 @@ int main(int argc, char* argv[]) {
   RobotArm arm(driver);
 
   // Start arm at position overlooking workspace (Home state)
-  arm.motionPlanning(6, -2, 0); 
+  arm.motionPlanning(6.55, -2, 0); 
 
   // ---------------------------------------------------------
   if (isVideo) {
@@ -540,7 +540,7 @@ int main(int argc, char* argv[]) {
         putText(displayImage, "RETURNING", Point(10, 30), FONT_HERSHEY_SIMPLEX, 0.6, Scalar(255, 0, 0), 2);
         
         cout << "Returning arm to home position." << endl;
-        arm.motionPlanning(7, -2, 0);
+        arm.motionPlanning(6.55, -2, 0); 
 
         currentState = SCANNING;
         break;
