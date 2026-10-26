@@ -1,11 +1,47 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import './App.css'
+import * as ROSLIB from 'roslib';
 
+type RosLog = { level: number; name: string; msg: string };
 function App() {
   const [count, setCount] = useState(0)
+  
+  useEffect(() => {
+       const ros = new ROSLIB.Ros({ url: 'ws://localhost:9090' });
+       ros.on('connection', () => console.log('connected'));
+       ros.on('error', (e) => console.log('error', e));
+       ros.on('close', () => console.log('closed'));
+
+       //this rosout is for debugging in F12
+       const rosout = new ROSLIB.Topic<RosLog>({
+         ros,
+         name: '/rosout',
+         messageType: 'rcl_interfaces/msg/Log',
+       });
+       rosout.subscribe((msg) => {
+        if (msg.level >= 40) {
+          console.error(msg.name, msg.msg);
+        }else if (msg.level >= 30){
+          console.warn(msg.name, msg.msg);
+        }
+       });
+
+       const detections = new ROSLIB.Topic({
+         ros,
+         name: '/detections',
+         messageType: 'color_shape_detector/msg/DetectedObjectArray',
+       });
+       detections.subscribe((msg) => console.log(msg));
+
+       return () => {
+         rosout.unsubscribe();
+         detections.unsubscribe();
+         ros.close();
+       };
+     }, []);
 
   return (
     <>
