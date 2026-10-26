@@ -59,7 +59,7 @@ enum RobotState {
   RETURNING
 };
 
-// ---------------------------------------------------------------------------------
+// --------------------------------------------------------------------------------------------------------
 vector<ColorRange> loadColors(const string& path) {
   vector<ColorRange> colors;
   FileStorage colorFile(path, FileStorage::READ);
@@ -230,7 +230,7 @@ void drawDetectedObject(Mat& img, const Detection& data, int numDetections, doub
   putText(img, detail, Point(tagX + 6, tagY + tagH - 6), font, 0.4, Scalar(0, 0, 0), 1);
 }
 
-// ---------------------------------------------------------------------------------
+// --------------------------------------------------------------------------------------------------------
 int main(int argc, char* argv[]) {
   if (argc < 2) {
     cout << "Usage: ./vision <image or video path>" << endl;
@@ -249,12 +249,15 @@ int main(int argc, char* argv[]) {
   VideoCapture cap;
   Mat stillImage;
 
+  // ---------------------------------------------------------
+  // Set Up the Arm
   I2CDriver driver;
   RobotArm arm(driver);
 
   // Start arm at position overlooking workspace (Home state)
   arm.motionPlanning(6, -2, 0); 
 
+  // ---------------------------------------------------------
   if (isVideo) {
     if (isCamera) {
       cap.open(stoi(path), CAP_V4L2);
@@ -330,11 +333,13 @@ int main(int argc, char* argv[]) {
     if (k == ' ') {
       waitKey(0);
     }
-
+    // -------------------------------------------------------------------------
+    // STATE MACHINE
     switch (currentState) {
       case SCANNING: {
         putText(displayImage, "SCANNING (Waiting for stable objects)", Point(10, 30), FONT_HERSHEY_SIMPLEX, 0.6, Scalar(0, 255, 255), 2);
 
+        // For all colors, track all current detections in the current frame
         vector<Detection> currentFrameDetections;
         for (size_t i = 0; i < colors.size(); i++) {
             vector<Detection> det = detectObjects(hsv_values, colors[i]);
@@ -350,6 +355,7 @@ int main(int argc, char* argv[]) {
         auto now = chrono::steady_clock::now();
         int numDetections = 0;
 
+        // For each current detection, attempt to match it with existing tracked objects based on color and proximity (we find the "best match")
         for (size_t i = 0; i < currentFrameDetections.size(); i++) {
             const Detection& det = currentFrameDetections[i];
             int bestMatchIdx = -1;
@@ -366,6 +372,7 @@ int main(int argc, char* argv[]) {
                 }
             }
 
+            // For each matched detection, update its values in our tracker (for next frame comparison)
             if (bestMatchIdx != -1) {
                 trackedObjects[bestMatchIdx].center = det.center;
                 trackedObjects[bestMatchIdx].shape = det.shape;
@@ -374,8 +381,9 @@ int main(int argc, char* argv[]) {
                 double elapsedSec = chrono::duration<double>(now - trackedObjects[bestMatchIdx].firstSeen).count();
                 bool isStable = (elapsedSec >= STABLE_TIME_THRESHOLD_SEC);
 
+                // Draw all detections. Stable detections that pass duration threshold are GREEN
                 drawDetectedObject(displayImage, det, numDetections, elapsedSec, isStable);
-            } else {
+            } else { // Track the new unmatched detection(s)
                 TrackedObject newObj;
                 newObj.colorName = det.colorName;
                 newObj.shape = det.shape;
@@ -389,7 +397,7 @@ int main(int argc, char* argv[]) {
             numDetections++;
         }
 
-        // Find the leftmost stable object
+        // Find the leftmost stable object (our index @ 'bestStableIdx') and track it as our 'activeTarget'
         int bestStableIdx = -1;
         double minXCoord = 1e9;
 
@@ -424,7 +432,7 @@ int main(int argc, char* argv[]) {
         break;
       }
 
-      case CENTERING: {
+      case CENTERING: { // Center our camera on the 'activeTarget'
         putText(displayImage, "CENTERING", Point(10, 30), FONT_HERSHEY_SIMPLEX, 0.6, Scalar(0, 255, 255), 2);
 
         const ColorRange* targetRange = nullptr;
@@ -438,7 +446,7 @@ int main(int argc, char* argv[]) {
         if (targetRange) {
             vector<Detection> freshDets = detectObjects(hsv_values, *targetRange);
 
-            // prob not efficient method to rescan everything again. dont know if this works
+            // prob not efficient method to rescan everything again, dont know if this works. We essentially scan again but find our activeTarget amongst them
             if (!freshDets.empty()) {
                 // Find the fresh detection closest to our activeTarget's previous position
                 int closestIdx = 0;
@@ -488,12 +496,13 @@ int main(int argc, char* argv[]) {
         Position currentPos = driver.get_current_position();
         double currentWaist = currentPos.angle_1;
 
-        // Move to pickup
+        // Move to pickup. Currently, arm will tak a reaching position in the direction of the activeTarget
         arm.moveTo(currentWaist, 97.0, 171.0, 180.0, 90.0, 180.0);
 
         cout << "Arm positioned at pick up pose. Press 'y' to close claw (moveSegment(6, 50))." << endl; // Modify deg value for proper grab
         bool confirmed = false;
 
+        // Wait for user input before grabbing
         while (!confirmed) {
           imshow("Detected Contours", displayImage);
           char key = waitKey(0); 
@@ -531,7 +540,7 @@ int main(int argc, char* argv[]) {
         putText(displayImage, "RETURNING", Point(10, 30), FONT_HERSHEY_SIMPLEX, 0.6, Scalar(255, 0, 0), 2);
         
         cout << "Returning arm to home position." << endl;
-        arm.motionPlanning(6, -2, 0);
+        arm.motionPlanning(7, -2, 0);
 
         currentState = SCANNING;
         break;
