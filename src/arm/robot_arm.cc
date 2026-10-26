@@ -39,7 +39,8 @@ bool RobotArm::motionPlanning(double x, double y, double z) {
   
 
   printf("Calculated angles: Shoulder: %.2f, Elbow: %.2f, Wrist Pitch: %.2f, Waist: %.2f\n", phi1, phi2, phi3, phi4);
-  moveTo(phi4, phi1, phi2, phi3, 90, 130);
+  moveTo(phi4, phi1, phi2, phi3, 90, 180); // navigate to position with claw open
+
   return true;
 }
 
@@ -51,6 +52,31 @@ bool RobotArm::moveTo(double waist_angle, double shoulder_angle, double elbow_an
   success &= wrist_pitch.moveTo(wrist_pitch_angle);
   success &= wrist_roll.moveTo(wrist_roll_angle);
   success &= claw.moveTo(claw_angle);
+  return success;
+}
+
+bool RobotArm::moveSegment(int servo_id, double angle) {
+  bool success = true;
+  switch(servo_id) {
+    case 1:
+      success &= waist.moveTo(angle);
+      break;
+    case 2:
+      success &= shoulder.moveTo(angle);
+      break;
+    case 3:
+      success &= elbow.moveTo(angle);
+      break;
+    case 4:
+      success &= wrist_pitch.moveTo(angle);
+      break;
+    case 5:
+      success &= wrist_roll.moveTo(angle);
+      break;
+    case 6:
+      success &= claw.moveTo(angle);
+      break;
+  }
   return success;
 }
 
