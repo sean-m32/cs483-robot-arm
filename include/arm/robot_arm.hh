@@ -14,6 +14,7 @@ class RobotArm {
     ArmSegment wrist_pitch;
     ArmSegment wrist_roll;
     ArmSegment claw;
+    bool claw_closed;
 
   public:
     RobotArm(I2CDriver& i2c_driver)
@@ -25,7 +26,7 @@ class RobotArm {
       wrist_roll(driver, 5, ANGLE_MIN, ANGLE_MAX),
       claw(driver, 6, ANGLE_MIN, ANGLE_MAX) {}
 
-    // Motion Planning IK : Currently just calculates angles for the arm to reach (x, y) position.
+    // Calculates arm position to reach 3D-coordinate relative to the arm's base (shoulder joint)
     bool motionPlanning(double x, double y, double z);
 
     bool moveTo(
@@ -39,13 +40,11 @@ class RobotArm {
     bool moveSegment(int servo_id, double angle);
 
     // Read the current angles of the robot arm segments
-    void readCurrentAngles(
-        double& waist_angle,
-        double& shoulder_angle,
-        double& elbow_angle,
-        double& wrist_pitch_angle,
-        double& wrist_roll_angle,
-        double& claw_angle);
+    void readSegment(int servo_id);
+
+    void closeClaw();
+    void openClaw();
+    void toggleClaw();
 
     void moveToHomePosition() {
       moveTo(90, 45, 90, 170, 90, 130);
