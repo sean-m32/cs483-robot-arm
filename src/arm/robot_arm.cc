@@ -1,60 +1,98 @@
 #include <iostream>
 #include <cmath>
+#include <algorithm>
 #include "arm/robot_arm.hh"
 #include "movement/movement_util.hh"
 #include "util.hh"
 
 bool RobotArm::motionPlanning(double x, double y, double z) {
-  printf("Calculating angles for the arm to reach position (%.2f, %.2f, %.2f)...", x, y, z);
+  printf("Calculating angles for the arm to reach position (%.2f, %.2f, %.2f)...\n", x, y, z);
+
+  Position curr = driver.get_current_position();
 
   // Calculate Waist Angle
-  double phi4 = 180 - (rad_to_deg(atan2(x, z)));
+  // atan2(0, 0) is undefined; directly overhead, any waist angle works, so keep the current one
+  double phi4 = (x == 0 && z == 0) ? curr.angle_1
+                                   : 180 - (rad_to_deg(atan2(x, z)));
   double origin_to_target_distance = sqrt(x * x + z * z);
   double& j = origin_to_target_distance;
 
   // For now, we will just calculate the angles for the arm to reach (x, y) position in 2D space.
-  double wrist_pitch  = origin_to_target_distance > 6.5 ? deg_to_rad(-65) : deg_to_rad(-89);
-  double L1           = UPPER_ARM_LENGTH;
-  double L2           = FOREARM_LENGTH;
-  double L3           = WRIST_LENGTH;
+  double L1 = UPPER_ARM_LENGTH;
+  double L2 = FOREARM_LENGTH;
+  double L3 = WRIST_LENGTH;
 
-  printf("Wrist pitch angle: %.2f degrees\n", rad_to_deg(wrist_pitch));
-  // Calculate the position of the wrist (x_wrist, y_wrist)
-  double x_wrist = j - L3 * cos(wrist_pitch);
-  double y_wrist = y - L3 * sin(wrist_pitch);
-  printf("\nWrist position: (%.2f, %.2f)\n", x_wrist, y_wrist);
+  // Solve shoulder/elbow/wrist for one wrist pitch; false if unreachable or any joint is out of range
+  auto solve = [&](double pitch_deg, double& phi1, double& phi2, double& phi3) {
+    // Calculate the position of the wrist (x_wrist, y_wrist)
+    double pitch_rad = deg_to_rad(pitch_deg);
+    double x_wrist = j - L3 * cos(pitch_rad);
+    double y_wrist = y - L3 * sin(pitch_rad);
+    double dist_to_wrist = sqrt(x_wrist * x_wrist + y_wrist * y_wrist);
+    if (dist_to_wrist < 1e-6 || dist_to_wrist < std::abs(L1 - L2) || dist_to_wrist > L1 + L2) return false;
 
-  // Angle of wrist relative to the shoulder
-  double theta12 = rad_to_deg(atan2(y_wrist, x_wrist));
-  double dist_to_wrist = sqrt(x_wrist * x_wrist + y_wrist * y_wrist);
-  double theta13 = rad_to_deg(acos((L2 * L2 - L1 * L1 - dist_to_wrist * dist_to_wrist) / (-2 * L1 * dist_to_wrist)));
-  printf("Theta12: %.2f, Theta13: %.2f\n", theta12, theta13);
+    // Angle of wrist relative to the shoulder
+    double theta12 = rad_to_deg(atan2(y_wrist, x_wrist));
+    double cos_theta13 = std::clamp((L1 * L1 + dist_to_wrist * dist_to_wrist - L2 * L2) / (2 * L1 * dist_to_wrist), -1.0, 1.0);
+    double theta13 = rad_to_deg(acos(cos_theta13));
+    double cos_elbow = std::clamp((L1 * L1 + L2 * L2 - dist_to_wrist * dist_to_wrist) / (2 * L1 * L2), -1.0, 1.0);
+    double elbow_interior = rad_to_deg(acos(cos_elbow));
 
-  // Shoulder angle
-  double phi1 = 180 - (theta12 + theta13);
-  double phi2 = 270 - (rad_to_deg(acos((dist_to_wrist * dist_to_wrist - L1 * L1 - L2 * L2) / (-2 * L1 * L2))));
-  double theta2 = (theta12 + theta13) + (rad_to_deg(acos((dist_to_wrist * dist_to_wrist - L1 * L1 - L2 * L2) / (-2 * L1 * L2)))) - 180;
-  double phi3 = 270 - ((180 - theta2) + rad_to_deg(wrist_pitch));
+    phi1 = 180 - (theta12 + theta13);
+    phi2 = 270 - elbow_interior;
+    double theta2 = (theta12 + theta13) + elbow_interior - 180;
+    phi3 = 270 - ((180 - theta2) + pitch_deg);
+    return shoulder.inRange(phi1) && elbow.inRange(phi2) && wrist_pitch.inRange(phi3);
+  };
 
-  
+  // Prefer a steep pitch (claw pointing down), then search outward for the nearest pitch that works
+  double preferred_pitch = j > 6.5 ? -65.0 : -89.0;
+  double phi1 = 0, phi2 = 0, phi3 = 0;
+  bool found = false;
+  for (int step = 0; step <= 90 && !found; ++step) {
+    for (int sign : {1, -1}) {
+      double pitch = preferred_pitch + sign * step;
+      if (pitch < -90 || pitch > 0) continue;
+      if (solve(pitch, phi1, phi2, phi3)) {
+        printf("Wrist pitch angle: %.2f degrees\n", pitch);
+        found = true;
+        break;
+      }
+    }
+  }
+  if (!found) {
+    printf("Target (%.2f, %.2f, %.2f) is unreachable at any wrist pitch.\n", x, y, z);
+    return false;
+  }
 
   printf("Calculated angles: Shoulder: %.2f, Elbow: %.2f, Wrist Pitch: %.2f, Waist: %.2f\n", phi1, phi2, phi3, phi4);
-  moveTo(phi4, phi1, phi2, phi3, 90, 130);
-  return true;
+  // Keep the current wrist roll and claw so a held object isn't dropped
+  return moveTo(phi4, phi1, phi2, phi3, curr.angle_5, curr.angle_6);
 }
 
 bool RobotArm::moveTo(double waist_angle, double shoulder_angle, double elbow_angle, double wrist_pitch_angle, double wrist_roll_angle, double claw_angle) {
   bool success = true;
-  success &= waist.moveTo(waist_angle);
-  success &= shoulder.moveTo(shoulder_angle);
-  success &= elbow.moveTo(elbow_angle);
-  success &= wrist_pitch.moveTo(wrist_pitch_angle);
-  success &= wrist_roll.moveTo(wrist_roll_angle);
-  success &= claw.moveTo(claw_angle);
-  return success;
+  if (!waist.inRange(waist_angle) || !shoulder.inRange(shoulder_angle) ||
+      !elbow.inRange(elbow_angle) || !wrist_pitch.inRange(wrist_pitch_angle) ||
+      !wrist_roll.inRange(wrist_roll_angle) || !claw.inRange(claw_angle)) {
+    printf("Rejected pose (%.2f, %.2f, %.2f, %.2f, %.2f, %.2f): out of range. No servos moved.\n",
+            waist_angle, shoulder_angle, elbow_angle, wrist_pitch_angle, wrist_roll_angle, claw_angle);
+    return false;
+  }
+
+  // Position pose = this->driver.get_current_position();
+
+  wrist_pitch.moveTo(wrist_pitch_angle);
+  sleep_ms(200);
+  waist.moveTo(waist_angle);
+  shoulder.moveTo(shoulder_angle);
+  elbow.moveTo(elbow_angle);
+  wrist_roll.moveTo(wrist_roll_angle);
+  claw.moveTo(claw_angle);
+  return true;
 }
 
-void RobotArm::readCurrentAngles(double& waist_angle, double& shoulder_angle, double& elbow_angle, double& wrist_pitch_angle, double& wrist_roll_angle, double& claw_angle) {
+Position RobotArm::readCurrentAngles(double& waist_angle, double& shoulder_angle, double& elbow_angle, double& wrist_pitch_angle, double& wrist_roll_angle, double& claw_angle) {
   Position curr = driver.get_current_position();
   for (int i = 1; i <= 6; ++i) {
     switch (i) {
@@ -77,5 +115,54 @@ void RobotArm::readCurrentAngles(double& waist_angle, double& shoulder_angle, do
       printf("Current position of servo 6 (claw): %f\n", curr.angle_6);
       break;
     }
+  }
+  return curr;
+}
+
+bool RobotArm::moveSegment(int servo_id, double angle) {
+  bool success = true;
+  switch(servo_id) {
+    case 1:
+      success &= waist.moveTo(angle);
+      break;
+    case 2:
+      success &= shoulder.moveTo(angle);
+      break;
+    case 3:
+      success &= elbow.moveTo(angle);
+      break;
+    case 4:
+      success &= wrist_pitch.moveTo(angle);
+      break;
+    case 5:
+      success &= wrist_roll.moveTo(angle);
+      break;
+    case 6:
+      success &= claw.moveTo(angle);
+      break;
+  }
+  return success;
+}
+
+void RobotArm::closeClaw() {
+  std::cout << "Closing claw" << std::endl;
+  this->claw_closed = true;
+  moveSegment(6, 140);
+}
+
+void RobotArm::openClaw() {
+  std::cout << "Opening claw" << std::endl;
+  this->claw_closed = false;
+  moveSegment(6, 30);
+}
+
+void RobotArm::toggleClaw() {
+  if (this->claw_closed) {
+    moveSegment(6, 30);
+    claw_closed = false;
+  }
+  else {
+    moveSegment(6, 140);
+    claw_closed = true;
   }
 }

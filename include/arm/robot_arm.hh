@@ -1,5 +1,6 @@
 #pragma once
 #include <cmath>
+#include "types.hh"
 #include "arm_segment.hh"
 #include "movement/movement_util.hh"
 #include "util.hh"
@@ -14,6 +15,7 @@ class RobotArm {
     ArmSegment wrist_pitch;
     ArmSegment wrist_roll;
     ArmSegment claw;
+    bool claw_closed;
 
   public:
     RobotArm(I2CDriver& i2c_driver)
@@ -23,7 +25,10 @@ class RobotArm {
       elbow(driver, 3, ANGLE_MIN, ANGLE_MAX),
       wrist_pitch(driver, 4, ANGLE_MIN, ANGLE_MAX),
       wrist_roll(driver, 5, ANGLE_MIN, ANGLE_MAX),
-      claw(driver, 6, ANGLE_MIN, ANGLE_MAX) {}
+      claw(driver, 6, ANGLE_MIN, ANGLE_MAX),
+      claw_closed(false) {
+        moveSegment(6, 30);
+      }
 
     // Motion Planning IK : Currently just calculates angles for the arm to reach (x, y) position.
     bool motionPlanning(double x, double y, double z);
@@ -37,7 +42,7 @@ class RobotArm {
         double claw_angle);
 
     // Read the current angles of the robot arm segments
-    void readCurrentAngles(
+    Position readCurrentAngles(
         double& waist_angle,
         double& shoulder_angle,
         double& elbow_angle,
@@ -46,6 +51,12 @@ class RobotArm {
         double& claw_angle);
 
     void moveToHomePosition() {
-      moveTo(90, 45, 90, 170, 90, 130);
+      moveTo(90, 135, 90, 10, 90, 130);
     }
+
+    bool moveSegment(int servo_id, double angle);
+
+    void toggleClaw();
+    void closeClaw();
+    void openClaw();
 };

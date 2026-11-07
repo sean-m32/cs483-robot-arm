@@ -12,6 +12,11 @@
 #include "util.hh"
 #include "movement/movement_util.hh"
 
+static double to_servo_frame(uint8_t servo_id, double angle) {/*{{{*/
+  // if (servo_id == 2) return (ANGLE_MIN + ANGLE_MAX) - angle;
+  return angle;
+}/*}}}*/
+
 I2CDriver::I2CDriver()/*{{{*/
       : current_position({0.0, 0.0, 0.0, 0.0, 0.0, 0.0}),
         interrupted(false) {
@@ -33,14 +38,14 @@ I2CDriver::I2CDriver()/*{{{*/
 
 I2CDriver::~I2CDriver() {/*{{{*/
   this->interrupted = true; // stop both threads
-  
-  // close i2c bus
-  std::cout << "Closing FD " << i2c_fd << std::endl;
-  close(i2c_fd);
 
   // clean up threads
   if (read_thread.joinable()) read_thread.join();
   if (write_thread.joinable()) write_thread.join();
+
+  // close i2c bus
+  std::cout << "Closing FD " << i2c_fd << std::endl;
+  close(i2c_fd);
 }/*}}}*/
 
 int I2CDriver::write(void* src, int bytes) {/*{{{*/
@@ -112,7 +117,7 @@ void I2CDriver::write_loop() {/*{{{*/
     if (!has_message) continue;
 
     // assemble the buffer
-    uint16_t pos = angle_to_pos(current_msg.target_angle);
+    uint16_t pos = angle_to_pos(to_servo_frame(current_msg.servo_id, current_msg.target_angle));
     uint16_t move_ms = current_msg.motion_time_ms;
     uint8_t reg = 0x10 + current_msg.servo_id;
 
@@ -176,7 +181,7 @@ void I2CDriver::read_loop() {/*{{{*/
           std::cerr << "Unable to read from Servo " << servo_id << "." << std::endl; 
         }
         else {
-          angles[servo_id - 1] = pos_to_angle(*(int16_t*)(data));
+          angles[servo_id - 1] = to_servo_frame(servo_id, pos_to_angle(*(int16_t*)(data)));
         }
       }
 

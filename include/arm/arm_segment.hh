@@ -11,4 +11,5 @@ class ArmSegment {
   public:
     ArmSegment(I2CDriver& driver, int id, double min, double max);
     bool moveTo(double angle);
+    bool inRange(double angle);
 };  

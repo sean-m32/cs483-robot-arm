@@ -6,3 +6,6 @@ html
 html/*
 latex
 latex/*
+ros/color_shape_detector/build
+ros/color_shape_detector/install
+ros/color_shape_detector/log

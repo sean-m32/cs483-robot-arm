@@ -1,29 +1,24 @@
 CXX=g++
-CXX_FLAGS = -Wall -Werror -Wextra -std=c++23 -g -fPIC
+CXX_FLAGS = -Wall -Werror -Wextra -std=c++23 -g
 CXX_SUPPRESS_WARNING_FLAGS = -Wno-deprecated-enum-enum-conversion -Wno-unused-variable -Wno-unused-parameter
 CXX_FLAGS += $(CXX_SUPPRESS_WARNING_FLAGS)
 MAKEFLAGS += -j$(shell nproc)
 
-INCLUDE_PATH:=/usr/include/opencv4 include
+INCLUDE_PATH:=/usr/include/opencv4 include ros/color_shape_detector/include
 INCLUDE_FLAGS := $(INCLUDE_PATH:%=-I%)
 
 SRCS := $(shell find src -type d -name "tests" -prune -o -type f -name "*.cc" -print)
 OBJS := $(patsubst src/%.cc, bin/%.o, $(SRCS))
-LIB_SRCS := $(shell find src -type d -name "tests" -prune -o -type f -name "*.cc" ! -path "src/main.cc" -print)
-LIB_OBJS := $(patsubst src/%.cc, bin/%.o, $(SRCS))
 
-LIB_DEPS := opencv_core opencv_videoio opencv_highgui opencv_imgcodecs opencv_imgproc
-LIB_FLAGS = -L/usr/lib/aarch64-linux-gnu
+BRIDGE_LIB = ros/color_shape_detector/install/color_shape_detector/lib/
+
+LIB_DEPS := opencv_core opencv_videoio opencv_highgui opencv_imgcodecs opencv_imgproc arm_bridge pthread
+LIB_FLAGS = -L/usr/lib/aarch64-linux-gnu -L$(BRIDGE_LIB) -Wl,-rpath,$(abspath $(BRIDGE_LIB))
 LIB_FLAGS += $(LIB_DEPS:%=-l%)
 
 EXEC=bin/arm_test
-OUT_LIB=bin/libpiarm.so
 
-all: $(OUT_LIB) $(EXEC)
-lib: $(OUT_LIB)
-
-$(OUT_LIB): $(LIB_OBJS)
-	$(CXX) -shared $^ -o $@
+all: $(EXEC)
 
 $(EXEC): $(OBJS)
 	$(CXX) $^ $(LIB_FLAGS) -o $@
@@ -36,7 +31,10 @@ bin/%.o: src/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) -c $(CXX_FLAGS) $(INCLUDE_FLAGS) $< -o $@
 
-.PHONY: clean
+.PHONY: clean ros
+
+ros:
+	@cd ros/color_shape_detector && colcon build --symlink-install
 
 clean:
 	@echo Cleaning repository...
