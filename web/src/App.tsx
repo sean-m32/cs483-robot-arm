@@ -1,158 +1,29 @@
-import { useEffect } from 'react'
+// import { useEffect } from 'react'
 // import heroImg from './assets/hero.png'
 // import reactLogo from './assets/react.svg'
 // import viteLogo from './assets/vite.svg'
 // import './App.css'
-import * as ROSLIB from 'roslib';
+// import * as ROSLIB from 'roslib';
+// import type { RosLog } from './types/ros';
+import { useRosbridge } from './connections/useRosBridge';
+import { useCrow } from './connections/useCrow'
 
-type RosLog = { level: number; name: string; msg: string };
+
 function App() {
   // const [count, setCount] = useState(0)
   
-  useEffect(() => {
-       const ros = new ROSLIB.Ros({ url: 'ws://localhost:9090' });
-       ros.on('connection', () => console.log('connected'));
-       ros.on('error', (e) => console.log('error', e));
-       ros.on('close', () => console.log('closed'));
-
-       //this rosout is for debugging in F12
-       const rosout = new ROSLIB.Topic<RosLog>({
-         ros,
-         name: '/rosout',
-         messageType: 'rcl_interfaces/msg/Log',
-       });
-       rosout.subscribe((msg) => {
-        if (msg.level >= 40) {
-          console.error(msg.name, msg.msg);
-        }else if (msg.level >= 30){
-          console.warn(msg.name, msg.msg);
-        }
-       });
-
-       const detections = new ROSLIB.Topic({
-         ros,
-         name: '/detections',
-         messageType: 'color_shape_detector/msg/DetectedObjectArray',
-       });
-       detections.subscribe((msg) => console.log(msg));
-
-       return () => {
-         rosout.unsubscribe();
-         detections.unsubscribe();
-         ros.close();
-       };
-     }, []);
+  const { status, detections, logs } = useRosbridge();
+  const crow = useCrow();
 
   return (
-    <>
+    <main>
       <h1 className="text-3xl font-bold text-blue-500">hello</h1>
-      {/* <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section> */}
-    </>
+      <p>rosbridge: {status}, {detections.length} objects, and {logs.length} warnings</p>
+      <p>
+        crow: {crow.status}, arm: {crow.arm?.state}
+      </p>
+      <button className="bg-blue-500" onClick={() => crow.send({ type: 'home' })}>Home</button>
+    </main>
   )
 }
 
