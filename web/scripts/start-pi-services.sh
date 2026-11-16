@@ -13,6 +13,6 @@ trap 'kill 0' EXIT
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-ros2 run web_video_server web_video_server &
+ros2 run web_video_server web_video_server --ros-args -p server_threads:=4 &
 "$SCRIPT_DIR/../mock/crow_mock" &
 ros2 launch rosbridge_server rosbridge_websocket_launch.xml
