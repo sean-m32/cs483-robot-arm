@@ -21,6 +21,8 @@ void handle_sigint(int sig) {
   sigint_caught = true;
   std::cout << "Signal " << strsignal(sig) << " caught. Exiting..." << std::endl;
   driver.set_interrupted();
+  sleep(3);
+  exit(1);
 }
 
 // Transform a point from the camera optical frame (meters; x right, y down, z forward)

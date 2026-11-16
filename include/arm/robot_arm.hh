@@ -66,6 +66,6 @@ class RobotArm {
     void closeClaw();
     void openClaw();
     void interrupt() {
-      this->i2c_driver.set_interrupted();
+      this->driver.set_interrupted();
     }
 };
