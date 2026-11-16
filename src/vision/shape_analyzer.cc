@@ -1,3 +1,4 @@
+#include <opencv2/imgproc.hpp>
 #include "vision/shape_analyzer.h"
 #include <algorithm>
 using std::vector, cv::Point, cv::convexHull, cv::arcLength,

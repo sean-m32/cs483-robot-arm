@@ -1,3 +1,4 @@
+#include <opencv2/imgproc.hpp>
 #include "vision/renderer.h"
 #include <algorithm>
 #include <iomanip>

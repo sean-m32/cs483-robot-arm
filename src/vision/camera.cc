@@ -1,3 +1,4 @@
+#include <opencv2/imgcodecs.hpp>
 #include "vision/camera.h"
 #include <algorithm>
 #include <cctype>
