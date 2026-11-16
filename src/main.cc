@@ -8,8 +8,6 @@
 #include <thread>
 #include <chrono>
 
-
-
 #include "i2c_driver.hh"
 #include "util.hh"
 #include "arm/robot_arm.hh"
