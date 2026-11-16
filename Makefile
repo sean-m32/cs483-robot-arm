@@ -1,14 +1,22 @@
 CXX=g++
-CXX_FLAGS = -Wall -Werror -Wextra -std=c++23 -g
+CXX_FLAGS = -Wall -Werror -Wextra -std=c++23 -MMD -MP -pipe
 CXX_SUPPRESS_WARNING_FLAGS = -Wno-deprecated-enum-enum-conversion -Wno-unused-variable -Wno-unused-parameter
 CXX_FLAGS += $(CXX_SUPPRESS_WARNING_FLAGS)
-MAKEFLAGS += -j$(shell nproc)
+MAKEFLAGS += -j2
+.DEFAULT_GOAL := all
+.DELETE_ON_ERROR:
 
 INCLUDE_PATH:=/usr/include/opencv4 include ros/color_shape_detector/include
 INCLUDE_FLAGS := $(INCLUDE_PATH:%=-I%)
 
 SRCS := $(shell find src -type d -name "tests" -prune -o -type f -name "*.cc" -print)
-OBJS := $(patsubst src/%.cc, bin/%.o, $(SRCS))
+BUILD ?= release
+ifeq ($(BUILD),debug)
+CXX_FLAGS += -g
+endif
+
+OBJS := $(patsubst src/%.cc, bin/$(BUILD)/%.o, $(SRCS))
+-include $(OBJS:.o=.d)
 
 BRIDGE_LIB = ros/color_shape_detector/install/color_shape_detector/lib/
 
@@ -16,22 +24,22 @@ LIB_DEPS := opencv_core opencv_videoio opencv_highgui opencv_imgcodecs opencv_im
 LIB_FLAGS = -L/usr/lib/aarch64-linux-gnu -L$(BRIDGE_LIB) -Wl,-rpath,$(abspath $(BRIDGE_LIB))
 LIB_FLAGS += $(LIB_DEPS:%=-l%)
 
-EXEC=bin/arm_test
+EXEC = bin/$(BUILD)/arm_test
 
 all: $(EXEC)
+	@ln -sf $(BUILD)/arm_test bin/arm_test
+
+debug:
+	@$(MAKE) BUILD=debug
 
 $(EXEC): $(OBJS)
 	$(CXX) $^ $(LIB_FLAGS) -o $@
 
-bin/%.o: src/%.cc
+bin/$(BUILD)/%.o: src/%.cc
 	@mkdir -p $(dir $@)
 	$(CXX) -c $(CXX_FLAGS) $(INCLUDE_FLAGS) $< -o $@
 
-bin/%.o: src/%.cpp
-	@mkdir -p $(dir $@)
-	$(CXX) -c $(CXX_FLAGS) $(INCLUDE_FLAGS) $< -o $@
-
-.PHONY: clean ros
+.PHONY: all debug clean ros
 
 ros:
 	@cd ros/color_shape_detector && colcon build --symlink-install
@@ -47,13 +55,10 @@ clean:
 
 
 # STATE MACHINE RULES
-# State machine runner
-STATE_MACHINE_SRCS := src/tests/state_machine.cc src/control/Actions.cc src/control/Arm_State_Machine.cc src/arm/Robot_Arm.cc src/arm/Arm_Segment.cc src/i2c_driver.cc src/util.cc src/movement/movement_util.cc
-
 # Scan tests. Needs OpenCV and pkg-config.
-OPENCV_FLAGS = $(shell pkg-config --cflags --libs opencv4)
+OPENCV_FLAGS := $(shell pkg-config --cflags --libs opencv4)
 VISION_SRCS := src/vision/camera.cpp src/vision/scanner.cpp src/vision/object_finder.cpp src/vision/color_analyzer.cpp src/vision/shape_analyzer.cpp
-OBJS += $(patsubst src/%.cpp, bin/%.o, $(VISION_SRCS))
+VISION_OBJS += $(patsubst src/%.cpp, bin/%.o, $(VISION_SRCS))
 SCAN_SRCS := src/control/actions.cc src/util.cc $(VISION_SRCS)
 ARM_TEST_SRCS := src/arm/robot_arm.cc src/arm/arm_segment.cc src/i2c_driver.cc src/movement/movement_util.cc
 SCAN_TEST_SRCS := src/tests/scan.cc $(SCAN_SRCS) $(ARM_TEST_SRCS)
@@ -77,4 +82,4 @@ run-state-machine: bin/state_machine
 
 bin/state_machine: $(STATE_MACHINE_SRCS) $(shell find include -type f)
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXX_FLAGS) -Iinclude $(STATE_MACHINE_SRCS) -pthread -o $@
+	$(CXX) $(CXX_FLAGS) -Iinclude $(STATE_MACHINE_SRCS) $(OPENCV_FLAGS) -pthread -o $@

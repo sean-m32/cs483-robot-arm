@@ -1,3 +1,4 @@
+#include <opencv2/imgproc.hpp>
 #include "vision/object_finder.h"
 using std::vector, cv::Mat;
 

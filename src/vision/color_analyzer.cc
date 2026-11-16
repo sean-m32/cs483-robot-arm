@@ -1,3 +1,5 @@
+#include <opencv2/imgproc.hpp>
+#include <opencv2/imgcodecs.hpp>
 #include "vision/color_analyzer.h"
 #include <iostream>
 using std::string, cv::FileStorage, std::cerr, std::endl, std::vector,

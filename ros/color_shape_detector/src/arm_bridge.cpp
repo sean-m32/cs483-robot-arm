@@ -11,7 +11,6 @@
 
 using std::unique_ptr, std::make_unique, std::make_shared;
 using std::vector;
-using std::thread;
 using std::string;
 
 namespace csd_bridge {
@@ -28,7 +27,7 @@ struct DetectionReceiver::Impl {
   rclcpp::Subscription<Msg>::SharedPtr sub;
 
   unique_ptr<rclcpp::executors::SingleThreadedExecutor> exec;
-  thread thread;
+  std::thread thread;
 };
 
 DetectionReceiver::DetectionReceiver(int argc, char** argv, const string& topic) : impl_(new Impl) {
@@ -68,7 +67,7 @@ DetectionReceiver::DetectionReceiver(int argc, char** argv, const string& topic)
 
   impl->exec = make_unique<rclcpp::executors::SingleThreadedExecutor>();
   impl->exec->add_node(impl->node);
-  impl->thread = thread([impl] {impl->exec->spin();});
+  impl->thread = std::thread([impl] {impl->exec->spin();});
 }
 
 DetectionReceiver::~DetectionReceiver() {

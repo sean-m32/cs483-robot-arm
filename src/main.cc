@@ -16,10 +16,6 @@
 #include "movement/movement_util.hh"
 #include "color_shape_detector/arm_bridge.hpp"
 
-// Camera mount relative to the wrist-pitch axis (inches) -- measure these on the arm
-constexpr double M_TO_IN   = 39.37;
-constexpr double MAX_REACH = 12.0;                // horizontal reach from the base (inches)
-
 I2CDriver driver;
 bool sigint_caught = false;
 
@@ -74,7 +70,18 @@ int main(int argc, char** argv) {
   sleep(3);
 
   // Start at some home position overlooking workspace 
-  arm.moveToHomePosition();
+  arm.moveToHomePosition(false);
+
+  char user_input;
+  while (true) {
+    std::cout << "Proceed to scan? (y): ";
+    std::cin >> user_input;
+    if (user_input == 'y' || user_input == 'Y') {
+      break;
+    } else {
+      continue;
+    }
+  }
 
   csd_bridge::DetectionReceiver ros(argc, argv);
   std::vector<csd_bridge::Object> objs;
@@ -109,14 +116,13 @@ int main(int argc, char** argv) {
     std::cout << o.color << " " << o.shape << " distance " << o.distance_m << " m camera-frame (" << o.x << ", " << o.y << ", " << o.z << ")\n";
   }
 
-  double X, Y, Z;
-
   // Transform object coords wrt to base
+  double X, Y, Z;
   cameraToArm(detect_pose, object.x, object.y, object.z, X, Y, Z);
-  Y = -5.2;
+  // Y = -4;
   std::cout << "Object in arm frame (in): (" << X << ", " << Y << ", " << Z << ")" << std::endl;
 
-  
+
   double reach = std::hypot(X, Z); // Check if within reach
   if (reach > MAX_REACH) {
     std::cout << "  Object reach: " << reach << std::endl;
@@ -136,11 +142,11 @@ int main(int argc, char** argv) {
       std::cin >> user_input;
       if (user_input == 'y' || user_input == 'Y') {
         break;
-      } else {
+      }
+      else {
         continue;
       }
     }
-
 
     // Grab Object
     std::cout << "Calling closeClaw" << std::endl;
@@ -148,7 +154,9 @@ int main(int argc, char** argv) {
     sleep(1);
 
     // Reset to a home position, make sure object still grabbed
-    arm.moveTo(90, 135, 90, 10, 90, driver.get_current_position().angle_6);
+    arm.moveSegment(4, driver.get_current_position().angle_4 - 60);
+    sleep_ms(1000);
+    arm.moveToHomePosition(false, true);
 
     while (true) {
       std::cout << "Proceed to relocate object? (y): ";
@@ -174,10 +182,14 @@ int main(int argc, char** argv) {
     sleep(1);
     std::cout << "Calling openClaw" << std::endl;
     arm.openClaw();
+    sleep(1);
 
     // Reset to home position
-    arm.moveToHomePosition();
+    arm.moveToHomePosition(false);
+    sleep(3);
   }
+
+  std::cout << "Exiting arm_test..." << std::endl;
 
   return 0;
 }

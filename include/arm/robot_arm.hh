@@ -11,7 +11,7 @@ class RobotArm {
     I2CDriver& driver;
     ArmSegment waist;
     ArmSegment shoulder;
-    ArmSegment elbow;    
+    ArmSegment elbow;
     ArmSegment wrist_pitch;
     ArmSegment wrist_roll;
     ArmSegment claw;
@@ -39,7 +39,9 @@ class RobotArm {
         double elbow_angle,
         double wrist_pitch_angle,
         double wrist_roll_angle,
-        double claw_angle);
+        double claw_angle,
+        bool delay_wrist = false
+    );
 
     // Read the current angles of the robot arm segments
     Position readCurrentAngles(
@@ -50,8 +52,11 @@ class RobotArm {
         double& wrist_roll_angle,
         double& claw_angle);
 
-    void moveToHomePosition() {
-      moveTo(90, 135, 90, 10, 90, 130);
+    void moveToHomePosition(bool claw_open = true, bool delay_wrist = false) {
+     	if (claw_open)
+        moveTo(90, 50, 180, 180, 45, 40, delay_wrist);
+    	else
+        moveTo(90, 50, 180, 180, 45, driver.get_current_position().angle_6, delay_wrist);
     }
 
     bool moveSegment(int servo_id, double angle);

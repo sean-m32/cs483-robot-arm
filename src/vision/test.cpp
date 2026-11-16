@@ -1,5 +1,8 @@
 #include <iostream>
-#include <opencv2/opencv.hpp>
+#include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
+#include <opencv2/imgcodecs.hpp>
+#include <opencv2/highgui.hpp>
 #include "vision/camera.h"
 #include "vision/color_analyzer.h"
 #include "vision/object_finder.h"

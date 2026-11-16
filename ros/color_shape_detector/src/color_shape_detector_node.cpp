@@ -56,7 +56,7 @@ class ColorShapeDetectorNode : public rclcpp::Node {
     min_area        = declare_parameter<int>("min_contour_area", 400);
     min_solidity    = declare_parameter<double>("min_solidity", 0.88);
 
-    patch_radius    = declare_parameter<int>("depth_patch_radius", 5);
+    patch_radius    = declare_parameter<int>("depth_patch_radius", 3);
     min_depth_m     = declare_parameter<double>("min_depth_m", 0.2);
     max_depth_m     = declare_parameter<double>("max_depth_m", 5.0);
 
@@ -318,7 +318,7 @@ class ColorShapeDetectorNode : public rclcpp::Node {
 
   // members
   string color_topic = "/camera/color/image_raw", depth_topic = "/camera/depth/image_raw", info_topic = "/camera/color/camera_info";
-  int resize_width{940}, min_area{400}, patch_radius{5};
+  int resize_width{940}, min_area{400}, patch_radius{3};
   double min_solidity{0.88}, min_depth_m{0.2}, max_depth_m{5.0}, max_time_diff_s{1.0};
   bool publish_debug{true};
   bool size_warned{false};

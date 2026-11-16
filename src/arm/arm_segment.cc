@@ -7,13 +7,13 @@
 ArmSegment::ArmSegment(I2CDriver& driver, int id, double min, double max)
     : driver(driver), servo_id(id), min_angle(min), max_angle(max) {}
 
-bool ArmSegment::moveTo(double angle) {
+bool ArmSegment::moveTo(double angle, double execution_time) {
     if (!inRange(angle)) {
       std::cout << "Error: Angle " << angle << " is out of range for servo " << servo_id << "." << std::endl;
       return false;
     }
 
-    I2CMessage move_servo = {servo_id, angle, 500.0};
+    I2CMessage move_servo = {servo_id, angle, execution_time};
     driver.submit_message(move_servo);
     return true;
 }

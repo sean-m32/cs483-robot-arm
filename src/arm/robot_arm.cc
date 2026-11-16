@@ -46,7 +46,7 @@ bool RobotArm::motionPlanning(double x, double y, double z) {
   };
 
   // Prefer a steep pitch (claw pointing down), then search outward for the nearest pitch that works
-  double preferred_pitch = j > 6.5 ? -65.0 : -89.0;
+  double preferred_pitch = j > 6 ? -35.0 : -89.0;
   double phi1 = 0, phi2 = 0, phi3 = 0;
   bool found = false;
   for (int step = 0; step <= 90 && !found; ++step) {
@@ -67,10 +67,10 @@ bool RobotArm::motionPlanning(double x, double y, double z) {
 
   printf("Calculated angles: Shoulder: %.2f, Elbow: %.2f, Wrist Pitch: %.2f, Waist: %.2f\n", phi1, phi2, phi3, phi4);
   // Keep the current wrist roll and claw so a held object isn't dropped
-  return moveTo(phi4, phi1, phi2, phi3, curr.angle_5, curr.angle_6);
+  return moveTo(phi4, phi1, phi2, phi3, curr.angle_5, curr.angle_6, false);
 }
 
-bool RobotArm::moveTo(double waist_angle, double shoulder_angle, double elbow_angle, double wrist_pitch_angle, double wrist_roll_angle, double claw_angle) {
+bool RobotArm::moveTo(double waist_angle, double shoulder_angle, double elbow_angle, double wrist_pitch_angle, double wrist_roll_angle, double claw_angle, bool delay_wrist) {
   bool success = true;
   if (!waist.inRange(waist_angle) || !shoulder.inRange(shoulder_angle) ||
       !elbow.inRange(elbow_angle) || !wrist_pitch.inRange(wrist_pitch_angle) ||
@@ -82,13 +82,19 @@ bool RobotArm::moveTo(double waist_angle, double shoulder_angle, double elbow_an
 
   // Position pose = this->driver.get_current_position();
 
-  wrist_pitch.moveTo(wrist_pitch_angle);
-  sleep_ms(200);
-  waist.moveTo(waist_angle);
-  shoulder.moveTo(shoulder_angle);
-  elbow.moveTo(elbow_angle);
-  wrist_roll.moveTo(wrist_roll_angle);
-  claw.moveTo(claw_angle);
+  if (!delay_wrist) {
+    wrist_pitch.moveTo(wrist_pitch_angle, 750);
+  }
+  waist.moveTo(waist_angle, 750);
+  shoulder.moveTo(shoulder_angle, 750);
+  elbow.moveTo(elbow_angle, 750);
+  wrist_roll.moveTo(wrist_roll_angle, 750);
+  claw.moveTo(claw_angle, 750);
+  if (delay_wrist) {
+    wrist_pitch.moveTo(wrist_pitch_angle, 750);
+    sleep_ms(200);
+  }
+
   return true;
 }
 
