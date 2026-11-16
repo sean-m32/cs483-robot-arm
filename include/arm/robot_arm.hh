@@ -30,7 +30,7 @@ class RobotArm {
         moveSegment(6, 30);
       }
 
-    // Motion Planning IK : Currently just calculates angles for the arm to reach (x, y) position.
+    // Calculates arm position to reach 3D-coordinate relative to the arm's base (shoulder joint)
     bool motionPlanning(double x, double y, double z);
 
     bool moveTo(
@@ -43,6 +43,8 @@ class RobotArm {
         bool delay_wrist = false
     );
 
+    bool moveSegment(int servo_id, double angle);
+
     // Read the current angles of the robot arm segments
     Position readCurrentAngles(
         double& waist_angle,
@@ -51,6 +53,7 @@ class RobotArm {
         double& wrist_pitch_angle,
         double& wrist_roll_angle,
         double& claw_angle);
+    void readSegment(int servo_id);
 
     void moveToHomePosition(bool claw_open = true, bool delay_wrist = false) {
      	if (claw_open)
@@ -58,8 +61,6 @@ class RobotArm {
     	else
         moveTo(90, 50, 180, 180, 45, driver.get_current_position().angle_6, delay_wrist);
     }
-
-    bool moveSegment(int servo_id, double angle);
 
     void toggleClaw();
     void closeClaw();

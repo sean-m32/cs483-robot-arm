@@ -146,8 +146,39 @@ bool RobotArm::moveSegment(int servo_id, double angle) {
     case 6:
       success &= claw.moveTo(angle);
       break;
+    default:
+      std::cerr << "Error: Invalid servo ID: " << servo_id << std::endl;
+      return false;
   }
   return success;
+}
+
+void RobotArm::readSegment(int servo_id) {
+  Position curr = driver.get_current_position();
+
+  switch (servo_id) {
+    case 1:
+      printf("Current position of servo 1 (waist): %f\n", curr.angle_1);
+      break;
+    case 2:
+      printf("Current position of servo 2 (shoulder): %f\n", curr.angle_2);
+      break;
+    case 3:
+      printf("Current position of servo 3 (elbow): %f\n", curr.angle_3);
+      break;
+    case 4:
+      printf("Current position of servo 4 (wrist pitch): %f\n", curr.angle_4);
+      break;
+    case 5:
+      printf("Current position of servo 5 (wrist roll): %f\n", curr.angle_5);
+      break;
+    case 6:
+      printf("Current position of servo 6 (claw): %f\n", curr.angle_6);
+      break;
+    default:
+      std::cerr << "Error: Invalid servo ID: " << servo_id << std::endl;
+      break;
+  }
 }
 
 void RobotArm::closeClaw() {
