@@ -1,6 +1,6 @@
 // this is also based on the PROTOCOL.md file and the camera vision variables needed
 
-export type RosLog = { level: number; name: string; msg: string };
+export type RosLog = { level: number; name: string; msg: string; stamp: { sec: number; nanosec: number }; };
 
 export type DetectedObject = {
   color: string;

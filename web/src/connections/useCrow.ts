@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CROW_URL } from '../config';
+import { CROW_URL, HEARTBEAT_MS } from '../config';
 import type { ArmCommand, ArmMessage, ArmStatus } from '../types/arm';
-import type { ConnStatus } from './useRosBridge';   // match your filename!
+import type { ConnStatus } from './useRosBridge';
 
 export function useCrow() {
   const wsRef = useRef<WebSocket | null>(null);
@@ -14,7 +14,7 @@ export function useCrow() {
     wsRef.current = ws;
 
     ws.onopen = () => setStatus('connected');
-    ws.onclose = () => setStatus('disconnected');
+    ws.onclose = () => { setStatus('disconnected'); setArm(null); };
     ws.onerror = () => setStatus('disconnected');
 
     ws.onmessage = (e) => {
@@ -31,7 +31,7 @@ export function useCrow() {
       if (ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: 'heartbeat' }));
       }
-    }, 250);
+    }, HEARTBEAT_MS);
 
     return () => {
       clearInterval(heartbeat);
