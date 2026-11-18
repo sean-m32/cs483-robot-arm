@@ -65,4 +65,7 @@ class RobotArm {
     void toggleClaw();
     void closeClaw();
     void openClaw();
+    void interrupt() {
+      this->driver.set_interrupted();
+    }
 };
