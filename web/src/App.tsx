@@ -8,6 +8,7 @@ import { useState, useEffect } from 'react'
 import { useRosbridge, type ConnStatus } from './connections/useRosBridge';
 import { useCrow } from './connections/useCrow'
 import { DEBUG_FEED_URL, RAW_FEED_URL, HEARTBEAT_MS } from './config';
+// import { useFeedHealth } from './connections/useFeedHealth';
 
 function StatusBadge({ label, status, detail }: { label: string; status: ConnStatus; detail?: string }) {
   const styles = {
@@ -37,12 +38,16 @@ function App() {
   const cameraStatus: ConnStatus = lastUpdate && now - lastUpdate < 3000 ? 'connected' : 'disconnected';
   const lastSeen = lastUpdate ? `${Math.max(0, (now - lastUpdate) / 1000).toFixed(1)} s ago` : 'never';
   const [feed, setFeed] = useState<'contours' | 'raw'>('contours');
-  const feedUrl = feed === 'contours' ? DEBUG_FEED_URL : RAW_FEED_URL; 
+  const [mode, setMode] = useState<'manual' | 'sort'>('manual');
+  const feedUrl = feed === 'contours' ? DEBUG_FEED_URL : RAW_FEED_URL;
+  // const feedOk = useFeedHealth(); 
   const crow = useCrow();
-  const offline = crow.status !== 'connected';
-  const [x, setX] = useState('0.10');
-  const [y, setY] = useState('0.00');
-  const [z, setZ] = useState('0.15');
+  const offline = crow.status !== 'connected' || crow.arm?.state === 'stopped';
+  const busy = crow.arm?.state === 'moving' || crow.arm?.state === 'sorting';
+  const target = detections.find(d => d.depth_valid);
+  const [x, setX] = useState('0')
+  const [y, setY] = useState('-3');
+  const [z, setZ] = useState('5');
 
   return (
     <main className='bg-[#500000] text-white min-h-screen py-3'>
@@ -92,6 +97,12 @@ function App() {
               </p>
             </div>
             <img src={feedUrl} key={feedUrl} alt="camera feed" className="absolute inset-0 h-full w-full object-contain" />
+            {/* {!feedOk && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/70">
+                <p className="font-bold">Feed stalled</p>
+                <p className="text-sm opacity-70">restart start-pi-services.sh</p>
+              </div>
+            )} */}
             {/* this is the little badge showing which file is being shown */}
             <span className='absolute right-4 top-3 flex items-center gap-2 rounded-md bg-black/50 px-2 py-1 font-mono text-xs text-[#D6C3C3]'>
               <span className={`h-2 w-2 rounded-full ${cameraStatus === 'connected' ? 'bg-[#35ff46]' : 'bg-zinc-500'}`} />
@@ -102,83 +113,127 @@ function App() {
 
         {/* this is going to be the arm control panel */}
         <div className='bg-[#3A0000] m-4 rounded-2xl col-span-1 py-2 border-3 border-[#5a2424]'>
-          <h1 className='font-light text-left text-lg mx-7 mt-2 mb-4'>ARM CONTROL</h1>
+          <div className='flex flex-row justify-between items-center'>
+            <h1 className='font-light text-left text-lg mx-7 mt-2 mb-4'>ARM CONTROL</h1>
+            <div className='flex gap-1 rounded-full border border-[#8C3A3A] bg-[#2A0000] p-1 mx-5'>
+              <button onClick={() => setMode('manual')}
+                className={`rounded-full px-2 py-1 text-sm transition ease-in-out duration-375 hover:ease-in-out hover:duration-375 ${mode === 'manual' ? 'bg-[#6B1A1A] text-white' : 'text-[#D6C3C3] hover:text-white'}`}> 
+                Movement
+              </button>
+              <button onClick={() => setMode('sort')}
+                className={`rounded-full px-2 py-1 text-sm transition ease-in-out duration-375 hover:ease-in-out hover:duration-375 ${mode === 'sort' ? 'bg-[#6B1A1A] text-white' : 'text-[#D6C3C3] hover:text-white'}`}>
+                Sorting
+              </button>
+            </div>
+          </div>
+          
+          
           <div className='flex flex-col gap-6 mx-7 mb-4 text-left font-extralight text-md'>
             <div >
               <p className='my-2'>Current Pose:</p>
               <div className='grid grid-cols-3 text-left gap-5'>
                 <div className='bg-[#2A0000] rounded-2xl py-2.5'>
-                  <p className='px-4 text-white/60 text-sm'>X</p>
+                  <p className='px-4 text-white/60 text-sm'>X (in)</p>
                   <p className='px-4 text-3xl font-semibold'>{crow.arm ? crow.arm.pose.x.toFixed(2) : '—'}</p>
                 </div>
                 <div className='bg-[#2A0000] rounded-2xl py-2.5'>
-                  <p className='px-4 text-white/60 text-sm'>Y</p>
+                  <p className='px-4 text-white/60 text-sm'>Y (in)</p>
                   <p className='px-4 text-3xl font-semibold'>{crow.arm ? crow.arm.pose.y.toFixed(2) : '—'}</p>
                 </div>
                 <div className='bg-[#2A0000] rounded-2xl py-2.5'>
-                  <p className='px-4 text-white/60 text-sm'>Z</p>
+                  <p className='px-4 text-white/60 text-sm'>Z (in)</p>
                   <p className='px-4 text-3xl font-semibold'>{crow.arm ? crow.arm.pose.z.toFixed(2) : '—'}</p>
                 </div>
               </div>
             </div>
-
-            <div>
-              <p>Target Position:</p>
-              <p className='text-xs font-light text-white/50 pb-2'>Select each box to type desired coordinate position</p>
-              <div className='grid grid-row-3 text-center gap-3'>
-                {/* <div className='grid grid-cols-3 text-left pt-2.5'>
-                  <span className=' text-white/60'>X</span>
-                  <span className=' text-white/60'>Y</span>
-                  <span className=' text-white/60'>Z</span>
+            
+            {mode === 'manual' ? (
+              <div>
+                <p>Target Position:</p>
+                <p className='text-xs font-light text-white/50 pb-2'>Select each box to type desired coordinate position</p>
+                <div className='grid grid-row-3 text-center gap-3'>
+                  {/* <div className='grid grid-cols-3 text-left pt-2.5'>
+                    <span className=' text-white/60'>X</span>
+                    <span className=' text-white/60'>Y</span>
+                    <span className=' text-white/60'>Z</span>
+                  </div>
+                  <div className='grid grid-cols-3 text-left gap-3'>
+                    <p className='py-6 text-white/60 bg-[#6B1A1A] rounded-xl border-3 border-[#5a2424]'></p>
+                    <p className='py-6 text-white/60 bg-[#6B1A1A] rounded-xl border-3 border-[#5a2424]'></p>
+                    <p className='py-6 text-white/60 bg-[#6B1A1A] rounded-xl border-3 border-[#5a2424]'></p>
+                  </div> */}
+                  <div className='grid grid-cols-3 gap-3 text-left'>
+                    <label className='flex flex-col gap-1 text-white/60 '>
+                      X (inches)
+                      <input type="number" step="0.5" value={x} onChange={(e) => setX(e.target.value)}
+                        className='w-full rounded-xl border-3 border-[#5a2424] bg-[#6B1A1A] px-3 py-3 text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none' />
+                    </label>
+                    <label className='flex flex-col gap-1 text-white/60'>
+                      Y (inches)
+                      <input type="number" step="0.5" value={y} onChange={(e) => setY(e.target.value)}
+                        className='w-full rounded-xl border-3 border-[#5a2424] bg-[#6B1A1A] px-3 py-3 text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none' />
+                    </label>
+                    <label className='flex flex-col gap-1 text-white/60'>
+                      Z (inches)
+                      <input type="number" step="0.5" value={z} onChange={(e) => setZ(e.target.value)}
+                        className='w-full rounded-xl border-3 border-[#5a2424] bg-[#6B1A1A] px-3 py-3 text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none' />
+                    </label>
+                  </div>
+                  <button
+                    disabled={offline}
+                    onClick={() => crow.send({ type: 'move', x: Number(x), y: Number(y), z: Number(z) })}
+                    className='bg-[#44aaad] text-black rounded-2xl py-2 text-xl font-semibold transition hover:bg-[#5CE1E6] disabled:opacity-40 disabled:cursor-not-allowed'>
+                    Move to target
+                  </button>
+                  <div className='grid grid-cols-3 gap-3'>
+                    <button disabled={offline} onClick={() => crow.send({ type: 'home' })}
+                      className='bg-[#2A0000] border-3 border-[#5a2424] rounded-2xl py-2.5 transition hover:bg-[#6B1A1A] disabled:opacity-40 disabled:cursor-not-allowed'>
+                      Home
+                    </button>
+                    <button disabled={offline} onClick={() => crow.send({ type: 'gripper', open: true })}
+                      className='bg-[#2A0000] border-3 border-[#5a2424] rounded-2xl py-2.5 transition hover:bg-[#6B1A1A] disabled:opacity-40 disabled:cursor-not-allowed'>
+                      Open Gripper
+                    </button>
+                    <button disabled={offline} onClick={() => crow.send({ type: 'gripper', open: false })}
+                      className='bg-[#2A0000] border-3 border-[#5a2424] rounded-2xl py-2.5 transition hover:bg-[#6B1A1A] disabled:opacity-40 disabled:cursor-not-allowed'>
+                      Close Gripper
+                    </button>
+                  </div>
+                  <div className='flex flex-row gap-5 justify-between items-center bg-[#2A0000] border-3 border-[#5a2424] rounded-2xl'>
+                    <p className='mx-4 my-2'>Gripper Status: </p>
+                    <p className='mx-4 text-[#5CE1E6] font-bold uppercase'>{crow.arm?.gripper ?? '—'}</p>
+                  </div>
                 </div>
-                <div className='grid grid-cols-3 text-left gap-3'>
-                  <p className='py-6 text-white/60 bg-[#6B1A1A] rounded-xl border-3 border-[#5a2424]'></p>
-                  <p className='py-6 text-white/60 bg-[#6B1A1A] rounded-xl border-3 border-[#5a2424]'></p>
-                  <p className='py-6 text-white/60 bg-[#6B1A1A] rounded-xl border-3 border-[#5a2424]'></p>
-                </div> */}
-                <div className='grid grid-cols-3 gap-3 text-left'>
-                  <label className='flex flex-col gap-1 text-white/60 '>
-                    X
-                    <input type="number" step="0.01" value={x} onChange={(e) => setX(e.target.value)}
-                      className='w-full rounded-xl border-3 border-[#5a2424] bg-[#6B1A1A] px-3 py-3 text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none' />
-                  </label>
-                  <label className='flex flex-col gap-1 text-white/60'>
-                    Y
-                    <input type="number" step="0.01" value={y} onChange={(e) => setY(e.target.value)}
-                      className='w-full rounded-xl border-3 border-[#5a2424] bg-[#6B1A1A] px-3 py-3 text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none' />
-                  </label>
-                  <label className='flex flex-col gap-1 text-white/60'>
-                    Z
-                    <input type="number" step="0.01" value={z} onChange={(e) => setZ(e.target.value)}
-                      className='w-full rounded-xl border-3 border-[#5a2424] bg-[#6B1A1A] px-3 py-3 text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none' />
-                  </label>
+              </div>
+            ) : (
+              <div className='flex flex-col gap-3'>
+                <p>Target Object:</p>
+                <div className='bg-[#2A0000] border-3 border-[#5a2424] rounded-2xl px-4 py-3'>
+                  {target ? (
+                    <>
+                      <p className='text-xl font-semibold capitalize'>{target.color} {target.shape}</p>
+                      <p className='text-sm text-white/60'>
+                        {target.color === 'red' ? 'LEFT bucket' : 'RIGHT bucket'}
+                      </p>
+                    </>
+                  ) : (
+                    <p className='text-white/50'>No valid object in view</p>
+                  )}
                 </div>
-                <button
-                  disabled={offline}
-                  onClick={() => crow.send({ type: 'move', x: Number(x), y: Number(y), z: Number(z) })}
-                  className='bg-[#44aaad] text-black rounded-2xl py-2 text-xl font-semibold transition hover:bg-[#5CE1E6] disabled:opacity-40 disabled:cursor-not-allowed'>
-                  Move to target
-                </button>
-                <div className='grid grid-cols-3 gap-3'>
-                  <button disabled={offline} onClick={() => crow.send({ type: 'home' })}
+                <p className='text-xs text-white/50'>Press Home, wait ~3 s for a fresh detection, then Sort.</p>
+                <div className='grid grid-cols-2 gap-3'>
+                  <button disabled={offline || busy} onClick={() => crow.send({ type: 'home' })}
                     className='bg-[#2A0000] border-3 border-[#5a2424] rounded-2xl py-2.5 transition hover:bg-[#6B1A1A] disabled:opacity-40 disabled:cursor-not-allowed'>
                     Home
                   </button>
-                  <button disabled={offline} onClick={() => crow.send({ type: 'gripper', open: true })}
-                    className='bg-[#2A0000] border-3 border-[#5a2424] rounded-2xl py-2.5 transition hover:bg-[#6B1A1A] disabled:opacity-40 disabled:cursor-not-allowed'>
-                    Open Gripper
+                  <button disabled={offline || busy || !target}
+                    onClick={() => target && crow.send({ type: 'sort', x: target.position.x, y: target.position.y, z: target.position.z, color: target.color })}
+                    className='bg-[#44aaad] text-black rounded-2xl py-2.5 text-xl font-semibold transition hover:bg-[#5CE1E6] disabled:opacity-40 disabled:cursor-not-allowed'>
+                    Sort
                   </button>
-                  <button disabled={offline} onClick={() => crow.send({ type: 'gripper', open: false })}
-                    className='bg-[#2A0000] border-3 border-[#5a2424] rounded-2xl py-2.5 transition hover:bg-[#6B1A1A] disabled:opacity-40 disabled:cursor-not-allowed'>
-                    Close Gripper
-                  </button>
-                </div>
-                <div className='flex flex-row gap-5 justify-between items-center bg-[#2A0000] border-3 border-[#5a2424] rounded-2xl'>
-                  <p className='mx-4 my-2'>Gripper Status: </p>
-                  <p className='mx-4 text-[#5CE1E6] font-bold uppercase'>{crow.arm?.gripper ?? '—'}</p>
                 </div>
               </div>
-            </div>
+            )}
 
             <div className='text-white/60 text-sm'>
               <p>Controls disable automatically when the arm link drops.</p>
@@ -222,7 +277,7 @@ function App() {
           {/* output */}
           <div className='flex h-56 flex-col-reverse overflow-y-auto px-5 py-3 font-mono text-xs leading-relaxed [scrollbar-width:thin] [scrollbar-color:#6B1A1A_transparent]'>
             {logs.length === 0 ? (
-              <p className='text-white/40'>$ no warnings. all systems nominal.</p>
+              <p className='text-white/40'>$ no warnings. all systems good.</p>
             ) : (
               logs.map((l, i) => (
                 <p key={i} className='whitespace-pre-wrap'>

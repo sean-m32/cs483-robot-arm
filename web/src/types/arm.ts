@@ -5,10 +5,11 @@ export type ArmCommand =
     | { type: 'gripper'; open: boolean }
     | { type: 'estop' }
     | { type: 'heartbeat' }
+    | { type: 'sort'; x: number; y: number; z: number; color: string }
 
 export type ArmStatus = {
   type: 'status';
-  state: 'idle' | 'moving' | 'stopped' | 'error';
+  state: 'idle' | 'sorting' | 'moving' | 'stopped' | 'error';
   pose: { x: number; y: number; z: number };
   gripper: 'open' | 'closed';
 };

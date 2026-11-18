@@ -10,36 +10,49 @@ export function useCrow() {
   const [lastError, setLastError] = useState<string | null>(null);
 
   useEffect(() => {
-    const ws = new WebSocket(CROW_URL);
-    wsRef.current = ws;
+    let closedByUs = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
 
-    ws.onopen = () => setStatus('connected');
-    ws.onclose = () => { setStatus('disconnected'); setArm(null); };
-    ws.onerror = () => setStatus('disconnected');
+    const connect = () => {
+        const ws = new WebSocket(CROW_URL);
+        wsRef.current = ws;
 
-    ws.onmessage = (e) => {
-      const msg = JSON.parse(e.data) as ArmMessage;
-      if (msg.type == 'status'){
-        setArm(msg);
-      }
-      if (msg.type == 'error'){
-        setLastError(msg.message);
-      }
+        ws.onopen = () => setStatus('connected');
+        ws.onclose = () => {
+        setStatus('disconnected');
+        setArm(null);
+        if (!closedByUs) {
+            retry = setTimeout(() => { setStatus('connecting'); connect(); }, 2000);
+        }
+        };
+        ws.onerror = () => ws.close();
+
+        ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data) as ArmMessage;
+        if (msg.type === 'status') setArm(msg);
+        if (msg.type === 'error') setLastError(msg.message);
+        };
     };
 
+    connect();
+
     const heartbeat = setInterval(() => {
-      if (ws.readyState === WebSocket.OPEN) {
+        const ws = wsRef.current;
+        if (ws && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: 'heartbeat' }));
-      }
+        }
     }, HEARTBEAT_MS);
 
     return () => {
-      clearInterval(heartbeat);
-      ws.close(1000, 'ui closed successfully');
+        closedByUs = true;
+        clearTimeout(retry);
+        clearInterval(heartbeat);
+        wsRef.current?.close(1000, 'ui closed');
     };
-  }, []);
+    }, []);
 
   const send = useCallback((cmd: ArmCommand) => {
+    setLastError(null);
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(cmd));

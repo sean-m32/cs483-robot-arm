@@ -10,3 +10,4 @@ const stream = (topic: string) =>
 export const DEBUG_FEED_URL = stream('/debug_image');
 export const RAW_FEED_URL = stream('/camera/color/image_raw');
 export const HEARTBEAT_MS = 250;
+// export const SNAPSHOT_URL = 'http://localhost:8080/snapshot?topic=/debug_image';
