@@ -1,3 +1,5 @@
+#!/bin/bash
+
 export FASTDDS_BUILTIN_TRANSPORTS=UDPv4
 source /opt/ros/jazzy/setup.bash
 source /code/cs483-robot-arm/ros/install/setup.bash
