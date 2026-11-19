@@ -1,5 +1,5 @@
 CXX = g++
-CXX_FLAGS = -Wall -Werror -Wextra -std=c++23 -MMD -MP -pipe
+CXX_FLAGS = -Wall -Werror -Wextra -std=c++23 -MMD -MP -pipe -O3
 CXX_SUPPRESS_WARNING_FLAGS = -Wno-deprecated-enum-enum-conversion -Wno-unused-variable -Wno-unused-parameter
 CXX_FLAGS += $(CXX_SUPPRESS_WARNING_FLAGS)
 MAKEFLAGS += -j2
