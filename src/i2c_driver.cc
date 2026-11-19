@@ -114,7 +114,10 @@ void I2CDriver::write_loop() {/*{{{*/
       }
     }
 
-    if (!has_message) continue;
+    if (!has_message) {
+      sleep_ms(100);
+      continue;
+    }
 
     // assemble the buffer
     uint16_t pos = angle_to_pos(to_servo_frame(current_msg.servo_id, current_msg.target_angle));
