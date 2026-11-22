@@ -1,5 +1,6 @@
 #!/bin/bash
 
+PROJECT_DIR="/code/cs483-robot-arm"
 export FASTDDS_BUILTIN_TRANSPORTS=UDPv4
 source /opt/ros/jazzy/setup.bash
 source /code/cs483-robot-arm/ros/install/setup.bash
@@ -16,5 +17,5 @@ trap 'kill 0' EXIT
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 ros2 run web_video_server web_video_server --ros-args -p server_threads:=4 &
-"$SCRIPT_DIR/../../bin/api" &
+"$PROJECT_DIR/bin/api" &
 ros2 launch rosbridge_server rosbridge_websocket_launch.xml

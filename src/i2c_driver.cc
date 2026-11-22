@@ -142,7 +142,7 @@ void I2CDriver::write_loop() {/*{{{*/
     if (bytes_written != sizeof(write_buf)) {
       std::cerr << "Unable to write " << sizeof(write_buf) << " bytes to I2C" << std::endl;
     }
-    sleep_ms(100);
+    sleep_ms(50);
   }
 }/*}}}*/
 

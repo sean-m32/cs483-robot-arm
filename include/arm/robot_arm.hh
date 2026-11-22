@@ -39,9 +39,10 @@ class RobotArm {
         double elbow_angle,
         double wrist_pitch_angle,
         double wrist_roll_angle,
-        double claw_angle,
-        bool delay_wrist = false
+        double claw_angle
     );
+
+    void await(double waist_angle, double shoulder_angle, double elbow_angle, double wrist_pitch_angle, double wrist_roll_angle, double claw_angle);
 
     bool moveSegment(int servo_id, double angle);
 
@@ -55,11 +56,11 @@ class RobotArm {
         double& claw_angle);
     void readSegment(int servo_id);
 
-    void moveToHomePosition(bool claw_open = true, bool delay_wrist = false) {
+    void moveToHomePosition(bool claw_open = true) {
      	if (claw_open)
-        	moveTo(90, 35, 195, 180, 45, 40, delay_wrist);
+        	moveTo(90, 35, 195, 180, 45, 40);
     	else
-	        moveTo(90, 35, 195, 180, 45, driver.get_current_position().angle_6, delay_wrist);
+	        moveTo(90, 35, 195, 180, 45, driver.get_current_position().angle_6);
     }
 
     void toggleClaw();
@@ -68,4 +69,5 @@ class RobotArm {
     void interrupt() {
       this->driver.set_interrupted();
     }
+
 };

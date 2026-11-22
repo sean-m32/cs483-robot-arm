@@ -3,9 +3,9 @@
 
 /* Define each segment's maximum and minimum angles separately*/
 #define WAIST_ANGLE_MIN 0
-#define WAIST_ANGLE_MAX 180
+#define WAIST_ANGLE_MAX 186
 
-#define SHOULDER_ANGLE_MIN 0 
+#define SHOULDER_ANGLE_MIN 0
 #define SHOULDER_ANGLE_MAX 225
 
 #define ELBOW_ANGLE_MIN 0 

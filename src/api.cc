@@ -141,12 +141,12 @@ int main() {
 
                 state = "sorting"; broadcast(makeStatus());
                 if (!arm.motionPlanning(X, Y, Z)) return fail("object position unreachable");
-                sleep(3);                                            if (stop()) return;
+                sleep(1);                                            if (stop()) return;
                 arm.closeClaw(); gripper = "closed"; broadcast(makeStatus());
                 sleep(1);                                            if (stop()) return;
                 arm.moveSegment(4, driver.get_current_position().angle_4 - 60);
                 sleep(1);
-                arm.moveToHomePosition(false, true);                 if (stop()) return;
+                arm.moveToHomePosition(false);                       if (stop()) return;
                 if (color == "red") arm.motionPlanning(0, -3, 5);
                 else                arm.motionPlanning(0, -3, -5);
                 sleep(1);                                            if (stop()) return;

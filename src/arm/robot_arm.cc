@@ -5,6 +5,12 @@
 #include "movement/movement_util.hh"
 #include "util.hh"
 
+#define MAX_ERROR 2.0
+#define AWAIT_POLL_MS 25
+#define AWAIT_MS 200
+
+using std::abs;
+
 bool RobotArm::motionPlanning(double x, double y, double z) {
   printf("Calculating angles for the arm to reach position (%.2f, %.2f, %.2f)...\n", x, y, z);
 
@@ -67,10 +73,10 @@ bool RobotArm::motionPlanning(double x, double y, double z) {
 
   printf("Calculated angles: Shoulder: %.2f, Elbow: %.2f, Wrist Pitch: %.2f, Waist: %.2f\n", phi1, phi2, phi3, phi4);
   // Keep the current wrist roll and claw so a held object isn't dropped
-  return moveTo(phi4, phi1, phi2, phi3, curr.angle_5, curr.angle_6, false);
+  return moveTo(phi4, phi1, phi2, phi3, curr.angle_5, curr.angle_6);
 }
 
-bool RobotArm::moveTo(double waist_angle, double shoulder_angle, double elbow_angle, double wrist_pitch_angle, double wrist_roll_angle, double claw_angle, bool delay_wrist) {
+bool RobotArm::moveTo(double waist_angle, double shoulder_angle, double elbow_angle, double wrist_pitch_angle, double wrist_roll_angle, double claw_angle) {
   bool success = true;
   if (!waist.inRange(waist_angle) || !shoulder.inRange(shoulder_angle) ||
       !elbow.inRange(elbow_angle) || !wrist_pitch.inRange(wrist_pitch_angle) ||
@@ -82,21 +88,30 @@ bool RobotArm::moveTo(double waist_angle, double shoulder_angle, double elbow_an
 
   // Position pose = this->driver.get_current_position();
 
-  if (!delay_wrist) {
-    wrist_pitch.moveTo(wrist_pitch_angle, 750);
-  }
+  wrist_pitch.moveTo(wrist_pitch_angle, 750);
   waist.moveTo(waist_angle, 750);
   shoulder.moveTo(shoulder_angle, 750);
   elbow.moveTo(elbow_angle, 750);
   wrist_roll.moveTo(wrist_roll_angle, 750);
   claw.moveTo(claw_angle, 750);
-  if (delay_wrist) {
-    wrist_pitch.moveTo(wrist_pitch_angle, 750);
-    sleep_ms(200);
-  }
-  sleep_ms(750);
+
+  this->await(waist_angle, shoulder_angle, elbow_angle, wrist_pitch_angle, wrist_roll_angle, claw_angle);
 
   return true;
+}
+
+void RobotArm::await(double waist_angle, double shoulder_angle, double elbow_angle, double wrist_pitch_angle, double wrist_roll_angle, double claw_angle) {
+  // while every angle is more than 2 degrees out of range
+  for(int waited = 0; waited < AWAIT_MS; waited+= AWAIT_POLL_MS) {
+    Position curr = this->driver.get_current_position();
+
+    if(abs(waist_angle - curr.angle_1) > MAX_ERROR || abs(shoulder_angle - curr.angle_2) > MAX_ERROR
+          || abs(elbow_angle - curr.angle_3) > MAX_ERROR || abs(wrist_pitch_angle - curr.angle_4) > MAX_ERROR
+          || abs(wrist_roll_angle - curr.angle_5) > MAX_ERROR || abs(claw_angle - curr.angle_6) > MAX_ERROR) {
+      sleep_ms(AWAIT_POLL_MS);
+    }
+    else break;
+  }
 }
 
 Position RobotArm::readCurrentAngles(double& waist_angle, double& shoulder_angle, double& elbow_angle, double& wrist_pitch_angle, double& wrist_roll_angle, double& claw_angle) {

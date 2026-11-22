@@ -156,7 +156,7 @@ int main(int argc, char** argv) {
     // Reset to a home position, make sure object still grabbed
     arm.moveSegment(4, driver.get_current_position().angle_4 - 60);
     sleep_ms(1000);
-    arm.moveToHomePosition(false, true);
+    arm.moveToHomePosition(false);
 
     while (true) {
       std::cout << "Proceed to relocate object? (y): ";
