@@ -12,7 +12,7 @@ INCLUDE_FLAGS := $(INCLUDE_PATH:%=-I%)
 SRCS := $(shell find src -type d -name "tests" -prune -o -type f -name "*.cc" ! -name "asio.cc" -print)
 
 MAIN_RE := ^[[:space:]]*int[[:space:]]+main[[:space:]]*\(
-OTHER_MAIN_FILE := $(shell grep -lE '$(MAIN_RE)' /dev/null $(filter-out src/api.cc src/asio.cc,$(SRCS)))
+OTHER_MAIN_FILE := $(shell grep -lE '$(MAIN_RE)' /dev/null $(filter-out src/api.cc,$(SRCS)))
 COMMON_SRCS := $(filter-out src/api.cc $(OTHER_MAIN_FILE),$(SRCS))
 API_SRCS := $(COMMON_SRCS) src/api.cc src/asio.cc
 OTHER_SRCS := $(COMMON_SRCS) $(OTHER_MAIN_FILE)
