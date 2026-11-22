@@ -57,9 +57,9 @@ class RobotArm {
 
     void moveToHomePosition(bool claw_open = true, bool delay_wrist = false) {
      	if (claw_open)
-        moveTo(90, 35, 195, 180, 45, 40, delay_wrist);
+        	moveTo(90, 35, 195, 180, 45, 40, delay_wrist);
     	else
-        moveTo(90, 35, 195, 180, 45, driver.get_current_position().angle_6, delay_wrist);
+	        moveTo(90, 35, 195, 180, 45, driver.get_current_position().angle_6, delay_wrist);
     }
 
     void toggleClaw();
