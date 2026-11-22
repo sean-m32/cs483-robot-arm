@@ -1,9 +1,10 @@
 #pragma once
 
+/* Hardware limits */
 #define POS_MIN 900
-#define POS_MAX 3100
+#define POS_MAX 4000
 #define ANGLE_MIN 0
-#define ANGLE_MAX 180
+#define ANGLE_MAX 253 // 180 for 3100 as a max range
 
 // Arm segment lengths (in inches)
 #define UPPER_ARM_LENGTH 3.26

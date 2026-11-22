@@ -20,15 +20,15 @@ class RobotArm {
   public:
     RobotArm(I2CDriver& i2c_driver)
     : driver(i2c_driver),
-      waist(driver, 1, ANGLE_MIN, ANGLE_MAX),
-      shoulder(driver, 2, ANGLE_MIN, ANGLE_MAX),
-      elbow(driver, 3, ANGLE_MIN, ANGLE_MAX),
-      wrist_pitch(driver, 4, ANGLE_MIN, ANGLE_MAX),
-      wrist_roll(driver, 5, ANGLE_MIN, ANGLE_MAX),
-      claw(driver, 6, ANGLE_MIN, ANGLE_MAX),
+      waist(driver, 1, WAIST_ANGLE_MIN, WAIST_ANGLE_MAX),
+      shoulder(driver, 2, SHOULDER_ANGLE_MIN, SHOULDER_ANGLE_MAX),
+      elbow(driver, 3, ELBOW_ANGLE_MIN, ELBOW_ANGLE_MAX),
+      wrist_pitch(driver, 4, WRIST_PITCH_ANGLE_MIN, WRIST_PITCH_ANGLE_MAX),
+      wrist_roll(driver, 5, WRIST_ROLL_ANGLE_MIN, WRIST_ROLL_ANGLE_MAX),
+      claw(driver, 6, CLAW_ANGLE_MIN, CLAW_ANGLE_MAX),
       claw_closed(false) {
         moveSegment(6, 30);
-      }
+      } 
 
     // Calculates arm position to reach 3D-coordinate relative to the arm's base (shoulder joint)
     bool motionPlanning(double x, double y, double z);
@@ -57,9 +57,9 @@ class RobotArm {
 
     void moveToHomePosition(bool claw_open = true, bool delay_wrist = false) {
      	if (claw_open)
-        moveTo(90, 50, 180, 180, 45, 40, delay_wrist);
+        moveTo(90, 35, 195, 180, 45, 40, delay_wrist);
     	else
-        moveTo(90, 50, 180, 180, 45, driver.get_current_position().angle_6, delay_wrist);
+        moveTo(90, 35, 195, 180, 45, driver.get_current_position().angle_6, delay_wrist);
     }
 
     void toggleClaw();
