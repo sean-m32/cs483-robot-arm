@@ -13,7 +13,7 @@ bool RobotArm::motionPlanning(double x, double y, double z) {
   // Calculate Waist Angle
   // atan2(0, 0) is undefined; directly overhead, any waist angle works, so keep the current one
   double phi4 = (x == 0 && z == 0) ? curr.angle_1
-                                   : 180 - (rad_to_deg(atan2(x, z)));
+                                   : 180 - (rad_to_deg(atan2(x, z))) + 2;
   double origin_to_target_distance = sqrt(x * x + z * z);
   double& j = origin_to_target_distance;
 
@@ -46,7 +46,7 @@ bool RobotArm::motionPlanning(double x, double y, double z) {
   };
 
   // Prefer a steep pitch (claw pointing down), then search outward for the nearest pitch that works
-  double preferred_pitch = j > 6 ? -35.0 : -89.0;
+  double preferred_pitch = j > 8.3 ? -35.0 : -75.0;
   double phi1 = 0, phi2 = 0, phi3 = 0;
   bool found = false;
   for (int step = 0; step <= 90 && !found; ++step) {
@@ -94,6 +94,7 @@ bool RobotArm::moveTo(double waist_angle, double shoulder_angle, double elbow_an
     wrist_pitch.moveTo(wrist_pitch_angle, 750);
     sleep_ms(200);
   }
+  sleep_ms(750);
 
   return true;
 }
