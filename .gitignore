@@ -10,3 +10,5 @@ web/node_modules
 ros/build
 ros/install
 ros/log
+
+web/mock/crow_arm
