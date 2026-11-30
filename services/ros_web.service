@@ -1,0 +1,14 @@
+[Unit]
+Description=Starts Web Services for RasPi
+After=multi-user.target
+
+[Service]
+User=sean
+Type=simple
+WorkingDirectory=/code/cs483-robot-arm
+ExecStart=/code/cs483-robot-arm/scripts/start_pi_services.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

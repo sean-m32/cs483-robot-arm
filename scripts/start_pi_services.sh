@@ -14,8 +14,19 @@ sleep 1
 # When script exits (by me doing Ctrl+C), this stop everything it started
 trap 'kill 0' EXIT
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd $PROJECT_DIR/web
+
+HASH_FILE=".build-hash"
+CURRENT_HASH=$(find src package.json package-lock.json -type f 2>/dev/null | sort | xargs sha256sum | sha256sum | awk '{print $1}')
+
+if [ ! -d "dist" ] || [ ! -f "$HASH_FILE" ] || [ "$(cat "$HASH_FILE")" != "$CURRENT_HASH" ]; then
+  echo "Changes detected. Running build..."
+  npm run build
+  echo "$CURRENT_HASH" > "$HASH_FILE"
+else
+  echo "Website build is up to date."
+fi
 
 ros2 run web_video_server web_video_server --ros-args -p server_threads:=4 &
-"$PROJECT_DIR/bin/api" &
-ros2 launch rosbridge_server rosbridge_websocket_launch.xml
+ros2 launch rosbridge_server rosbridge_websocket_launch.xml &
+npm run preview -- --host

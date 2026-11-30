@@ -1,0 +1,14 @@
+[Unit]
+Description=Starts ROS Depth Perception Node
+After=multi-user.target
+
+[Service]
+User=sean
+Type=simple
+WorkingDirectory=/code/ros2_ws
+ExecStart=/usr/local/bin/start_depth_node.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

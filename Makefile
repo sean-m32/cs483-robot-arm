@@ -1,5 +1,5 @@
 CXX = g++
-CXX_FLAGS = -Wall -Werror -Wextra -std=c++23 -MMD -MP -pipe -O3 -DASIO_SEPARATE_COMPILATION
+CXX_FLAGS = -Wall -Werror -Wextra -std=c++23 -MMD -MP -pipe -DASIO_SEPARATE_COMPILATION
 CXX_SUPPRESS_WARNING_FLAGS = -Wno-deprecated-enum-enum-conversion -Wno-unused-variable -Wno-unused-parameter
 CXX_FLAGS += $(CXX_SUPPRESS_WARNING_FLAGS)
 MAKEFLAGS += -j2 --output-sync=target
@@ -20,6 +20,8 @@ OTHER_SRCS := $(COMMON_SRCS) $(OTHER_MAIN_FILE)
 BUILD ?= release
 ifeq ($(BUILD),debug)
 CXX_FLAGS += -g
+else
+CXX_FLAGS += -O3
 endif
 
 API_OBJS := $(patsubst src/%.cc, bin/$(BUILD)/%.o, $(API_SRCS))
@@ -47,8 +49,6 @@ debug:
 api: $(API)
 	@ln -sf $(BUILD)/api bin/api
 
-# Records arm_test's object list so it relinks when the main file changes,
-# even if the new main's .o is older than the existing binary.
 $(EXEC).objs: FORCE
 	$(if $(filter-out 1,$(words $(OTHER_MAIN_FILE))),$(error arm_test needs exactly one main() outside src/api.cc, found: '$(OTHER_MAIN_FILE)'))
 	@mkdir -p $(dir $@)

@@ -12,3 +12,4 @@ ros/install
 ros/log
 
 web/mock/crow_arm
+web/.build-hash

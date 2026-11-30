@@ -7,7 +7,7 @@
 
 #define MAX_ERROR 2.0
 #define AWAIT_POLL_MS 25
-#define AWAIT_MS 200
+#define AWAIT_MS 1000
 
 using std::abs;
 
