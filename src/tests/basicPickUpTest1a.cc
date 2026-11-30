@@ -240,7 +240,7 @@ int main(int argc, char* argv[]) {
     RobotArm arm(driver);
 
     // Start arm at position overlooking workspace (Home state)
-    arm.motionPlanning(7, -2, 0); 
+    arm.motion_plan(7, -2, 0); 
     // ---------------------------------------------------------
 
     VideoCapture cap;
@@ -360,10 +360,10 @@ int main(int argc, char* argv[]) {
 
                 if (isStable) { // Action the stable detections
                     // Take on Pick up position: mp(8, -4, 0)
-                    arm.motionPlanning(8, -4, 0);
+                    arm.motion_plan(8, -4, 0);
 
                     // Open Claw:
-                    arm.moveSegment(6, 170);
+                    arm.move_segment(6, 170);
 
                     // Prompt user to Close Claw: 
                     bool confirmed = false;
@@ -379,20 +379,20 @@ int main(int argc, char* argv[]) {
                       }
                     }
                     
-                    arm.moveSegment(6,50); // Tweak close angle to hold objects snug. 
-                    // NEED TO UPDATE Motionplanning in future bc claw angle there is hardcoded. Make sure it matches here and there for a closed position while transporting [LINE 42 in MOTIONPLANNING]
+                    arm.move_segment(6,50); // Tweak close angle to hold objects snug. 
+                    // NEED TO UPDATE motion_plan in future bc claw angle there is hardcoded. Make sure it matches here and there for a closed position while transporting [LINE 42 in motion_plan]
                     // (Assuming same size objects for now)
                     
                     // Reposition based on its color. For now, all red to left, else right
                     if (det.colorName == "red") {
                       cout << det.colorName  << " object detected. Relocating left!" << endl;
-                      arm.motionPlanning(0, -4, 4);
-                      arm.moveSegment(6, 170);
+                      arm.motion_plan(0, -4, 4);
+                      arm.move_segment(6, 170);
                     }
                     else {
                       cout << det.colorName << " object detected. Relocating right!" << endl;
-                      arm.motionPlanning(0, -4, -4);
-                      arm.moveSegment(6, 170);
+                      arm.motion_plan(0, -4, -4);
+                      arm.move_segment(6, 170);
                     }
 
                     // Mark the target as processed (it gets erased later on [If theres issues here just erase it here for sake of milestone])

@@ -14,7 +14,7 @@ int main() {
   I2CDriver driver;
   RobotArm arm(driver);
 
-  arm.moveTo(90, 100, 100, 100, 100, 130); // Move to a safe starting position
+  arm.move_to(90, 100, 100, 100, 100, 130); // Move to a safe starting position
 
   std::string line;
 
@@ -52,7 +52,7 @@ int main() {
 
     if (line == "y" || line == "Y") {
       printf("\n");
-      arm.motionPlanning(x, y, z);
+      arm.motion_plan(x, y, z);
     } else {
       printf("\nMotion planning canceled.\n");
     }

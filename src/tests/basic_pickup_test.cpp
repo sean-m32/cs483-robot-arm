@@ -256,7 +256,7 @@ int main(int argc, char* argv[]) {
   RobotArm arm(driver);
 
   // Start arm at position overlooking workspace (Home state)
-  arm.motionPlanning(6.55, -2, 0); 
+  arm.motion_plan(6.55, -2, 0); 
 
   // ---------------------------------------------------------
   if (isVideo) {
@@ -477,8 +477,8 @@ int main(int argc, char* argv[]) {
                 double ctrl_y = Kp * error_y;
 
                 Position currentPos = driver.get_current_position();
-                arm.moveSegment(1, currentPos.angle_1 + ctrl_x);
-                arm.moveSegment(4, currentPos.angle_4 + ctrl_y);
+                arm.move_segment(1, currentPos.angle_1 + ctrl_x);
+                arm.move_segment(4, currentPos.angle_4 + ctrl_y);
             } else {
                 cout << "[WARNING] Lost target during centering. Reverting to SCANNING." << endl;
                 currentState = SCANNING;
@@ -498,9 +498,9 @@ int main(int argc, char* argv[]) {
         double currentWaist = currentPos.angle_1;
 
         // Move to pickup. Currently, arm will tak a reaching position in the direction of the activeTarget
-        arm.moveTo(currentWaist, 97.0, 171.0, 180.0, 90.0, 180.0);
+        arm.move_to(currentWaist, 97.0, 171.0, 180.0, 90.0, 180.0);
 
-        cout << "Arm positioned at pick up pose. Press 'y' to close claw (moveSegment(6, 50))." << endl; // Modify deg value for proper grab
+        cout << "Arm positioned at pick up pose. Press 'y' to close claw (move_segment(6, 50))." << endl; // Modify deg value for proper grab
         bool confirmed = false;
 
         // Wait for user input before grabbing
@@ -514,7 +514,7 @@ int main(int argc, char* argv[]) {
           }
         }
 
-        arm.moveSegment(6, 50.0);
+        arm.move_segment(6, 50.0);
         currentState = PLACING;
         break;
       }
@@ -525,14 +525,14 @@ int main(int argc, char* argv[]) {
         bool isTargetMatch = (activeTarget.colorName == targetColor);
         
         if (isTargetMatch) {
-          cout << "[MATCH] Placing object to the LEFT: motionPlanning(0, -4, 4)." << endl;
-          arm.motionPlanning(0.0, -4.0, 4.0);
+          cout << "[MATCH] Placing object to the LEFT: motion_plan(0, -4, 4)." << endl;
+          arm.motion_plan(0.0, -4.0, 4.0);
         } else {
-          cout << "[NON-MATCH] Placing object to the RIGHT: motionPlanning(0, -4, -4)." << endl;
-          arm.motionPlanning(0.0, -4.0, -4.0);
+          cout << "[NON-MATCH] Placing object to the RIGHT: motion_plan(0, -4, -4)." << endl;
+          arm.motion_plan(0.0, -4.0, -4.0);
         }
         
-        arm.moveSegment(6, 180.0);
+        arm.move_segment(6, 180.0);
         currentState = RETURNING;
         break;
       }
@@ -541,7 +541,7 @@ int main(int argc, char* argv[]) {
         putText(displayImage, "RETURNING", Point(10, 30), FONT_HERSHEY_SIMPLEX, 0.6, Scalar(255, 0, 0), 2);
         
         cout << "Returning arm to home position." << endl;
-        arm.motionPlanning(6.55, -2, 0); 
+        arm.motion_plan(6.55, -2, 0); 
 
         currentState = SCANNING;
         break;

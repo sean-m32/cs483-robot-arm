@@ -9,9 +9,16 @@
 #define AWAIT_POLL_MS 25
 #define AWAIT_MS 1000
 
+#define WAIST_HOME 90
+#define SHOULDER_HOME 35
+#define ELBOW_HOME 195
+#define WRIST_HOME 180
+#define WRIST_ROLL_HOME 45
+#define CLAW_HOME 40
+
 using std::abs;
 
-bool RobotArm::motionPlanning(double x, double y, double z) {
+bool RobotArm::motion_plan(double x, double y, double z) {
   printf("Calculating angles for the arm to reach position (%.2f, %.2f, %.2f)...\n", x, y, z);
 
   Position curr = driver.get_current_position();
@@ -73,10 +80,10 @@ bool RobotArm::motionPlanning(double x, double y, double z) {
 
   printf("Calculated angles: Shoulder: %.2f, Elbow: %.2f, Wrist Pitch: %.2f, Waist: %.2f\n", phi1, phi2, phi3, phi4);
   // Keep the current wrist roll and claw so a held object isn't dropped
-  return moveTo(phi4, phi1, phi2, phi3, curr.angle_5, curr.angle_6);
+  return move_to(phi4, phi1, phi2, phi3, curr.angle_5, curr.angle_6);
 }
 
-bool RobotArm::moveTo(double waist_angle, double shoulder_angle, double elbow_angle, double wrist_pitch_angle, double wrist_roll_angle, double claw_angle) {
+bool RobotArm::move_to(double waist_angle, double shoulder_angle, double elbow_angle, double wrist_pitch_angle, double wrist_roll_angle, double claw_angle) {
   bool success = true;
   if (!waist.inRange(waist_angle) || !shoulder.inRange(shoulder_angle) ||
       !elbow.inRange(elbow_angle) || !wrist_pitch.inRange(wrist_pitch_angle) ||
@@ -95,26 +102,26 @@ bool RobotArm::moveTo(double waist_angle, double shoulder_angle, double elbow_an
   wrist_roll.moveTo(wrist_roll_angle, 750);
   claw.moveTo(claw_angle, 750);
 
-  this->await(waist_angle, shoulder_angle, elbow_angle, wrist_pitch_angle, wrist_roll_angle, claw_angle);
+  this->await({waist_angle, shoulder_angle, elbow_angle, wrist_pitch_angle, wrist_roll_angle, claw_angle});
 
   return true;
 }
 
-void RobotArm::await(double waist_angle, double shoulder_angle, double elbow_angle, double wrist_pitch_angle, double wrist_roll_angle, double claw_angle) {
+void RobotArm::await(Position target) {
   // while every angle is more than 2 degrees out of range
   for(int waited = 0; waited < AWAIT_MS; waited+= AWAIT_POLL_MS) {
     Position curr = this->driver.get_current_position();
 
-    if(abs(waist_angle - curr.angle_1) > MAX_ERROR || abs(shoulder_angle - curr.angle_2) > MAX_ERROR
-          || abs(elbow_angle - curr.angle_3) > MAX_ERROR || abs(wrist_pitch_angle - curr.angle_4) > MAX_ERROR
-          || abs(wrist_roll_angle - curr.angle_5) > MAX_ERROR || abs(claw_angle - curr.angle_6) > MAX_ERROR) {
+    if(abs(target.angle_1 - curr.angle_1) > MAX_ERROR || abs(target.angle_2 - curr.angle_2) > MAX_ERROR
+          || abs(target.angle_3 - curr.angle_3) > MAX_ERROR || abs(target.angle_4 - curr.angle_4) > MAX_ERROR
+          || abs(target.angle_5 - curr.angle_5) > MAX_ERROR || abs(target.angle_6 - curr.angle_6) > MAX_ERROR) {
       sleep_ms(AWAIT_POLL_MS);
     }
     else break;
   }
 }
 
-Position RobotArm::readCurrentAngles() {
+Position RobotArm::read_current_angles() {
   Position curr = driver.get_current_position();
   for (int i = 1; i <= 6; ++i) {
     switch (i) {
@@ -141,7 +148,7 @@ Position RobotArm::readCurrentAngles() {
   return curr;
 }
 
-bool RobotArm::moveSegment(int servo_id, double angle) {
+bool RobotArm::move_segment(int servo_id, double angle) {
   bool success = true;
   switch(servo_id) {
     case 1:
@@ -169,7 +176,7 @@ bool RobotArm::moveSegment(int servo_id, double angle) {
   return success;
 }
 
-void RobotArm::readSegment(int servo_id) {
+void RobotArm::read_segment(int servo_id) {
   Position curr = driver.get_current_position();
 
   switch (servo_id) {
@@ -197,25 +204,34 @@ void RobotArm::readSegment(int servo_id) {
   }
 }
 
-void RobotArm::closeClaw() {
+void RobotArm::close_claw() {
   std::cout << "Closing claw" << std::endl;
   this->claw_closed = true;
-  moveSegment(6, 140);
+  move_segment(6, 140);
 }
 
-void RobotArm::openClaw() {
+void RobotArm::open_claw() {
   std::cout << "Opening claw" << std::endl;
   this->claw_closed = false;
-  moveSegment(6, 30);
+  move_segment(6, 30);
 }
 
-void RobotArm::toggleClaw() {
+void RobotArm::toggle_claw() {
   if (this->claw_closed) {
-    moveSegment(6, 30);
+    move_segment(6, 30);
     claw_closed = false;
   }
   else {
-    moveSegment(6, 140);
+    move_segment(6, 140);
     claw_closed = true;
   }
+}
+
+void RobotArm::home(bool claw_open = true) {
+  double claw_angle = claw_open ? CLAW_HOME : driver.get_current_position().angle_6;
+  move_to(WAIST_HOME, SHOULDER_HOME, ELBOW_HOME, WRIST_HOME, WRIST_ROLL_HOME, claw_angle);
+}
+
+void RobotArm::interrupt() {
+  this->driver.set_interrupted();
 }

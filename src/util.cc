@@ -22,7 +22,7 @@ double rad_to_deg(double rad) {
 Point camera_to_arm(const Position& q, Point cam_point) {
   Point obj_point;
 
-  // Forward kinematics in the arm's vertical plane (r = horizontal out, h = up), inverted from motionPlanning
+  // Forward kinematics in the arm's vertical plane (r = horizontal out, h = up), inverted from motion_planning
   double a1 = deg_to_rad(180 - q.angle_2);       // upper arm
   double a2 = a1 + deg_to_rad(90 - q.angle_3);   // forearm
   double p  = a2 + deg_to_rad(90 - q.angle_4);   // claw / optical axis

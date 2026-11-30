@@ -272,7 +272,7 @@ int main(int argc, char* argv[]) {
     RobotArm arm(driver);
 
     // Start arm at position overlooking workspace (using mp for this, but call homeToHomePos() in future)
-    arm.motionPlanning(6, -2, 0); // adjust this height if needed
+    arm.motion_plan(6, -2, 0); // adjust this height if needed
 
     // ----------------------------------------
     if (isVideo) {

@@ -22,8 +22,8 @@
 #define CAM_UP 1.0
 #endif
 
-#define CLAW_OPEN_ANGLE    31.0//from RobotArm::openClaw()
-#define CLAW_CLOSED_ANGLE 138.0//from RobotArm::closeClaw()
+#define CLAW_OPEN_ANGLE    31.0//from RobotArm::open_claw()
+#define CLAW_CLOSED_ANGLE 138.0//from RobotArm::close_claw()
 #define CLAW_TOLERANCE      2.0
 
 static double toRad(double deg) { return deg * M_PI / 180.0; }
@@ -161,43 +161,43 @@ int main() {
                 if (std::hypot(X, Z) > MAX_REACH) return fail("object out of reach");
 
                 state = "sorting"; broadcast(makeStatus());
-                logCmd("motionPlanning(" + f2(X) + ", " + f2(Y) + ", " + f2(Z) + ")");
-                if (!arm.motionPlanning(X, Y, Z)) return fail("object position unreachable");
+                logCmd("motion_plan(" + f2(X) + ", " + f2(Y) + ", " + f2(Z) + ")");
+                if (!arm.motion_plan(X, Y, Z)) return fail("object position unreachable");
                 sleep(3);                                            if (stop()) return;
 
-                logCmd("closeClaw()");
-                arm.closeClaw(); gripper = "closed"; broadcast(makeStatus());
+                logCmd("close_claw()");
+                arm.close_claw(); gripper = "closed"; broadcast(makeStatus());
                 sleep(1);                                            if (stop()) return;
-                double grab = arm.readCurrentAngles().angle_6;
+                double grab = arm.read_current_angles().angle_6;
                 logCmd("claw angle after grab = " + f2(grab));
                 if (std::fabs(grab - CLAW_CLOSED_ANGLE) <= CLAW_TOLERANCE) {
-                    arm.openClaw(); gripper = "open";
-                    arm.moveToHomePosition(false);
+                    arm.open_claw(); gripper = "open";
+                    arm.home(false);
                     sleep(3);
                     return fail("missed the object: claw closed on nothing");
                 }
 
-                logCmd("moveSegment(4, angle_4 - 60)");
-                arm.moveSegment(4, driver.get_current_position().angle_4 - 60);
+                logCmd("move_segment(4, angle_4 - 60)");
+                arm.move_segment(4, driver.get_current_position().angle_4 - 60);
                 sleep(1);
-                logCmd("moveToHomePosition()");
-                arm.moveToHomePosition(false);                 if (stop()) return;
-                logCmd(bucket == "left" ? "motionPlanning(0, -3, 5)" : "motionPlanning(0, -3, -5)");
-                if (bucket == "left") arm.motionPlanning(0, -3, 5);
-                else                  arm.motionPlanning(0, -3, -5);
+                logCmd("home()");
+                arm.home(false);                 if (stop()) return;
+                logCmd(bucket == "left" ? "motion_plan(0, -3, 5)" : "motion_plan(0, -3, -5)");
+                if (bucket == "left") arm.motion_plan(0, -3, 5);
+                else                  arm.motion_plan(0, -3, -5);
                 sleep(1);                                            if (stop()) return;
 
-                logCmd("openClaw()");
-                arm.openClaw(); gripper = "open"; broadcast(makeStatus());
+                logCmd("open_claw()");
+                arm.open_claw(); gripper = "open"; broadcast(makeStatus());
                 sleep(1);                                            if (stop()) return;
-                double drop = arm.readCurrentAngles().angle_6;
+                double drop = arm.read_current_angles().angle_6;
                 logCmd("claw angle after drop = " + f2(drop));
                 if (std::fabs(drop - CLAW_OPEN_ANGLE) > CLAW_TOLERANCE) {
                     return fail("claw did not open: object may not have been dropped");
                 }
 
-                logCmd("moveToHomePosition()");
-                arm.moveToHomePosition(false);
+                logCmd("home()");
+                arm.home(false);
                 sleep(3);
                 poseX = 5.07; poseY = -0.97; poseZ = 0;
                 state = "idle"; broadcast(makeStatus());
@@ -214,8 +214,8 @@ int main() {
             double z = msg["z"].d();
             state = "moving";
             conn.send_text(makeStatus());
-            logCmd("motionPlanning(" + f2(x) + ", " + f2(y) + ", " + f2(z) + ")");
-            if (!arm.motionPlanning(x, y, z)){
+            logCmd("motion_plan(" + f2(x) + ", " + f2(y) + ", " + f2(z) + ")");
+            if (!arm.motion_plan(x, y, z)){
                 conn.send_text(R"({"type":"error","message":"position unreachable"})");
             }else{
                 poseX = x;
@@ -229,8 +229,8 @@ int main() {
         else if (type == "home") {
             state = "moving";
             conn.send_text(makeStatus());
-            logCmd("moveToHomePosition()");
-            arm.moveToHomePosition();
+            logCmd("home()");
+            arm.home();
             poseX = 5.07;
             poseY = -0.97;
             poseZ = 0;
@@ -243,10 +243,10 @@ int main() {
             bool open = msg["open"].b();
             state = "moving";
             conn.send_text(makeStatus());
-            logCmd(open ? "openClaw()" : "closeClaw()");
-            if (open) arm.openClaw(); else arm.closeClaw();
+            logCmd(open ? "open_claw()" : "close_claw()");
+            if (open) arm.open_claw(); else arm.close_claw();
             gripper = open ? "open" : "closed";
-            logCmd("claw angle = " + f2(arm.readCurrentAngles().angle_6));
+            logCmd("claw angle = " + f2(arm.read_current_angles().angle_6));
             state = "idle";
             conn.send_text(makeStatus());
         }else{

@@ -30,11 +30,11 @@ void handle_sigint(int sig) {
 }
 
 // Transform a point from the camera optical frame (meters; x right, y down, z forward)
-// into the motionPlanning frame (inches; origin at the shoulder, y up), using the pose
+// into the motion_plan frame (inches; origin at the shoulder, y up), using the pose
 // the arm was in when the frame was captured.
 static void cameraToArm(const Position& q, double cx, double cy, double cz,
                         double& X, double& Y, double& Z) {
-  // Forward kinematics in the arm's vertical plane (r = horizontal out, h = up), inverted from motionPlanning
+  // Forward kinematics in the arm's vertical plane (r = horizontal out, h = up), inverted from motion_plan
   double a1 = deg_to_rad(180 - q.angle_2);       // upper arm
   double a2 = a1 + deg_to_rad(90 - q.angle_3);   // forearm
   double p  = a2 + deg_to_rad(90 - q.angle_4);   // claw / optical axis
@@ -67,7 +67,7 @@ int main(int argc, char** argv) {
   sleep(3);
 
   // Start at some home position overlooking workspace 
-  arm.moveToHomePosition();
+  arm.home();
 
   csd_bridge::DetectionReceiver ros(argc, argv);
   std::vector<csd_bridge::Object> objs;
@@ -118,32 +118,32 @@ int main(int argc, char** argv) {
   else {
     // Position towards object
     std::cout << "Reaching for object" << std::endl;
-    arm.motionPlanning(X, Y, Z);
+    arm.motion_plan(X, Y, Z);
     sleep(3);
 
     // Grab Object
-    std::cout << "Calling closeClaw" << std::endl;
-    arm.closeClaw();
+    std::cout << "Calling close_claw" << std::endl;
+    arm.close_claw();
     sleep(1);
 
     // Reset to a home position, make sure object still grabbed
-    arm.moveTo(90, 135, 90, 10, 90, driver.get_current_position().angle_6);
+    arm.move_to(90, 135, 90, 10, 90, driver.get_current_position().angle_6);
 
     // Determine where to relocate object
     if (object.color == "red") {
-      arm.motionPlanning(0, -3, 5);
+      arm.motion_plan(0, -3, 5);
     }
     else {
-      arm.motionPlanning(0, -3, -5);
+      arm.motion_plan(0, -3, -5);
     }
 
     // Drop object into "bucket"
     sleep(1);
-    std::cout << "Calling openClaw" << std::endl;
-    arm.openClaw();
+    std::cout << "Calling open_claw" << std::endl;
+    arm.open_claw();
 
     // Reset to home position
-    arm.moveToHomePosition();
+    arm.home();
   }
 
   return 0;

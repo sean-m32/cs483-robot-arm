@@ -7,18 +7,9 @@
 #include "i2c_driver.hh"
 
 class RobotArm {
-  private:
-    I2CDriver& driver;
-    ArmSegment waist;
-    ArmSegment shoulder;
-    ArmSegment elbow;
-    ArmSegment wrist_pitch;
-    ArmSegment wrist_roll;
-    ArmSegment claw;
-    bool claw_closed;
+ public:
 
-  public:
-    RobotArm(I2CDriver& i2c_driver)
+  RobotArm(I2CDriver& i2c_driver)
     : driver(i2c_driver),
       waist(driver, 1, WAIST_ANGLE_MIN, WAIST_ANGLE_MAX),
       shoulder(driver, 2, SHOULDER_ANGLE_MIN, SHOULDER_ANGLE_MAX),
@@ -27,41 +18,49 @@ class RobotArm {
       wrist_roll(driver, 5, WRIST_ROLL_ANGLE_MIN, WRIST_ROLL_ANGLE_MAX),
       claw(driver, 6, CLAW_ANGLE_MIN, CLAW_ANGLE_MAX),
       claw_closed(false) {
-        moveSegment(6, 30);
-      } 
+    move_segment(6, 30);
+  } 
 
-    // Calculates arm position to reach 3D-coordinate relative to the arm's base (shoulder joint)
-    bool motionPlanning(double x, double y, double z);
+  bool motion_plan(double x, double y, double z);
 
-    bool moveTo(
-        double waist_angle,
-        double shoulder_angle,
-        double elbow_angle,
-        double wrist_pitch_angle,
-        double wrist_roll_angle,
-        double claw_angle
-    );
+  bool move_to(
+      double waist_angle,
+      double shoulder_angle,
+      double elbow_angle,
+      double wrist_pitch_angle,
+      double wrist_roll_angle,
+      double claw_angle
+  );
 
-    void await(double waist_angle, double shoulder_angle, double elbow_angle, double wrist_pitch_angle, double wrist_roll_angle, double claw_angle);
+  void await(double waist_angle, double shoulder_angle, double elbow_angle, double wrist_pitch_angle, double wrist_roll_angle, double claw_angle);
 
-    bool moveSegment(int servo_id, double angle);
+  void await(Position pos);
 
-    // Read the current angles of the robot arm segments
-    Position readCurrentAngles();
-    void readSegment(int servo_id);
+  bool move_segment(int servo_id, double angle);
 
-    void moveToHomePosition(bool claw_open = true) {
-     	if (claw_open)
-        	moveTo(90, 35, 195, 180, 45, 40);
-    	else
-	        moveTo(90, 35, 195, 180, 45, driver.get_current_position().angle_6);
-    }
+  Position read_current_angles();
 
-    void toggleClaw();
-    void closeClaw();
-    void openClaw();
-    void interrupt() {
-      this->driver.set_interrupted();
-    }
+  void read_segment(int servo_id);
 
+  void home(bool claw_open = true);
+
+  void toggle_claw();
+
+  void close_claw();
+
+  void open_claw();
+
+  void interrupt();
+
+ private:
+  I2CDriver& driver;
+
+  ArmSegment waist;
+  ArmSegment shoulder;
+  ArmSegment elbow;
+  ArmSegment wrist_pitch;
+  ArmSegment wrist_roll;
+  ArmSegment claw;
+
+  bool claw_closed;
 };

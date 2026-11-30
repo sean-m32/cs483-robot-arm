@@ -31,11 +31,11 @@ void handle_sigint(int sig) {
 }
 
 // Transform a point from the camera optical frame (meters; x right, y down, z forward)
-// into the motionPlanning frame (inches; origin at the shoulder, y up), using the pose
+// into the motion_plan frame (inches; origin at the shoulder, y up), using the pose
 // the arm was in when the frame was captured.
 static void cameraToArm(const Position& q, double cx, double cy, double cz,
                         double& X, double& Y, double& Z) {
-  // Forward kinematics in the arm's vertical plane (r = horizontal out, h = up), inverted from motionPlanning
+  // Forward kinematics in the arm's vertical plane (r = horizontal out, h = up), inverted from motion_plan
   // DC: We get the angles of all phis relative to the global x-axis
   double a1 = deg_to_rad(180 - q.angle_2);       // upper arm
   double a2 = a1 + deg_to_rad(90 - q.angle_3);   // forearm
@@ -130,7 +130,7 @@ int main(int argc, char** argv) {
   sleep(3);
 
   // Start at some home position overlooking workspace 
-  arm.moveToHomePosition();
+  arm.home();
 
   csd_bridge::DetectionReceiver ros(argc, argv);
   std::vector<csd_bridge::Object> objs;
@@ -181,7 +181,7 @@ int main(int argc, char** argv) {
   else {
     // Position towards object
     std::cout << "Reaching for object" << std::endl;
-    arm.motionPlanning(X, Y, Z);
+    arm.motion_plan(X, Y, Z);
     sleep(3);
 
 
@@ -200,13 +200,13 @@ int main(int argc, char** argv) {
 
     // Grab Object
     std::cout << "Attempting to grab object!" << std::endl;
-    // arm.closeClaw();
+    // arm.close_claw();
 
     // Arm fails to grab object (return to home and scan)
     /* 
       if (!arm.grabObject()) { 
         // Return to home and rescan
-        arm.moveToHomePosition();
+        arm.home();
       }
     */
     sleep(1);
@@ -228,17 +228,17 @@ int main(int argc, char** argv) {
     /*
       if (object.color == "red") {
         std::cout << "Detected Red Object. Moving to left!" << std::endl;
-        arm.motionPlanning(0, -3, 5);
+        arm.motion_plan(0, -3, 5);
       }
       else {
         std::cout << "Detected non-redObject. Moving to right!" << std::endl;
-        arm.motionPlanning(0, -3, -5);
+        arm.motion_plan(0, -3, -5);
       }
 
       // Drop object into "bucket"
       sleep(1);
-      std::cout << "Calling openClaw" << std::endl;
-      arm.openClaw();
+      std::cout << "Calling open_claw" << std::endl;
+      arm.open_claw();
     */
     int total_weight_bucket1;
     int total_weight_bucket2;
@@ -252,15 +252,15 @@ int main(int argc, char** argv) {
 
     if (total_weight_bucket1 > total_weight_bucket2) {
       // Drop Left
-      arm.motionPlanning(0, -3, 5);
+      arm.motion_plan(0, -3, 5);
     }
     else {
       // Drop Right
-      arm.motionPlanning(0, -3, -5);
+      arm.motion_plan(0, -3, -5);
     }
 
     // Reset to home position
-    arm.moveToHomePosition();
+    arm.home();
   }
 
   return 0;

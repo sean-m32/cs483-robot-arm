@@ -7,7 +7,7 @@
 #include "util.hh"
 #include "movement/movement_util.hh"
 
-bool motionPlanning(double x, double y, double z) {
+bool motion_plan(double x, double y, double z) {
   printf("Calculating angles for the arm to reach position (%.2f, %.2f, %.2f)...\n", x, y, z);
 
   // Calculate Waist Angle
@@ -82,7 +82,7 @@ int main() {
 
     if (line == "y" || line == "Y") {
       printf("\n");
-      motionPlanning(x, y, z);
+      motion_plan(x, y, z);
     } else {
       printf("\nMotion planning canceled.\n");
     }
