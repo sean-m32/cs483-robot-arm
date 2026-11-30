@@ -114,7 +114,7 @@ void RobotArm::await(double waist_angle, double shoulder_angle, double elbow_ang
   }
 }
 
-Position RobotArm::readCurrentAngles(double& waist_angle, double& shoulder_angle, double& elbow_angle, double& wrist_pitch_angle, double& wrist_roll_angle, double& claw_angle) {
+Position RobotArm::readCurrentAngles() {
   Position curr = driver.get_current_position();
   for (int i = 1; i <= 6; ++i) {
     switch (i) {

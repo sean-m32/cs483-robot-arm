@@ -47,13 +47,7 @@ class RobotArm {
     bool moveSegment(int servo_id, double angle);
 
     // Read the current angles of the robot arm segments
-    Position readCurrentAngles(
-        double& waist_angle,
-        double& shoulder_angle,
-        double& elbow_angle,
-        double& wrist_pitch_angle,
-        double& wrist_roll_angle,
-        double& claw_angle);
+    Position readCurrentAngles();
     void readSegment(int servo_id);
 
     void moveToHomePosition(bool claw_open = true) {

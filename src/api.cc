@@ -22,6 +22,10 @@
 #define CAM_UP 1.0
 #endif
 
+#define CLAW_OPEN_ANGLE    31.0//from RobotArm::openClaw()
+#define CLAW_CLOSED_ANGLE 138.0//from RobotArm::closeClaw()
+#define CLAW_TOLERANCE      2.0
+
 static double toRad(double deg) { return deg * M_PI / 180.0; }
 
 I2CDriver driver;
@@ -160,9 +164,19 @@ int main() {
                 logCmd("motionPlanning(" + f2(X) + ", " + f2(Y) + ", " + f2(Z) + ")");
                 if (!arm.motionPlanning(X, Y, Z)) return fail("object position unreachable");
                 sleep(3);                                            if (stop()) return;
+
                 logCmd("closeClaw()");
                 arm.closeClaw(); gripper = "closed"; broadcast(makeStatus());
                 sleep(1);                                            if (stop()) return;
+                double grab = arm.readCurrentAngles().angle_6;
+                logCmd("claw angle after grab = " + f2(grab));
+                if (std::fabs(grab - CLAW_CLOSED_ANGLE) <= CLAW_TOLERANCE) {
+                    arm.openClaw(); gripper = "open";
+                    arm.moveToHomePosition(false);
+                    sleep(3);
+                    return fail("missed the object: claw closed on nothing");
+                }
+
                 logCmd("moveSegment(4, angle_4 - 60)");
                 arm.moveSegment(4, driver.get_current_position().angle_4 - 60);
                 sleep(1);
@@ -172,9 +186,16 @@ int main() {
                 if (bucket == "left") arm.motionPlanning(0, -3, 5);
                 else                  arm.motionPlanning(0, -3, -5);
                 sleep(1);                                            if (stop()) return;
+
                 logCmd("openClaw()");
                 arm.openClaw(); gripper = "open"; broadcast(makeStatus());
                 sleep(1);                                            if (stop()) return;
+                double drop = arm.readCurrentAngles().angle_6;
+                logCmd("claw angle after drop = " + f2(drop));
+                if (std::fabs(drop - CLAW_OPEN_ANGLE) > CLAW_TOLERANCE) {
+                    return fail("claw did not open: object may not have been dropped");
+                }
+
                 logCmd("moveToHomePosition()");
                 arm.moveToHomePosition(false);
                 sleep(3);
@@ -225,6 +246,7 @@ int main() {
             logCmd(open ? "openClaw()" : "closeClaw()");
             if (open) arm.openClaw(); else arm.closeClaw();
             gripper = open ? "open" : "closed";
+            logCmd("claw angle = " + f2(arm.readCurrentAngles().angle_6));
             state = "idle";
             conn.send_text(makeStatus());
         }else{
