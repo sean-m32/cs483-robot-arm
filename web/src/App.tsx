@@ -26,7 +26,21 @@ function StatusBadge({ label, status, detail }: { label: string; status: ConnSta
   );
 }
 
+// this will need to be changed according to ranges.json in the ros folder
+const COLORS = ['red', 'green', 'blue', 'yellow'] as const;
+type Bucket = 'left' | 'right';
+const SWATCH: Record<string, string> = {
+  red: 'bg-red-500', green: 'bg-green-500', blue: 'bg-blue-500', yellow: 'bg-yellow-400',
+};
+//the default behavior of red -> left, everything else -> right
+const DEFAULT_BUCKETS: Record<string, Bucket> = {
+  red: 'left', green: 'right', blue: 'right', yellow: 'right',
+};
+
 function App() {
+  const [buckets, setBuckets] = useState<Record<string, Bucket>>(DEFAULT_BUCKETS);
+  const bucketFor = (color: string): Bucket => buckets[color] ?? 'right';
+  const [termTab, setTermTab] = useState<'warnings' | 'arm'>('warnings');
   // const [count, setCount] = useState(0)
   
   const { status, detections, logs, lastUpdate, fps } = useRosbridge();
@@ -128,28 +142,27 @@ function App() {
           </div>
           
           
-          <div className='flex flex-col gap-6 mx-7 mb-4 text-left font-extralight text-md'>
-            <div >
-              <p className='my-2'>Current Pose:</p>
-              <div className='grid grid-cols-3 text-left gap-5'>
-                <div className='bg-[#2A0000] rounded-2xl py-2.5'>
-                  <p className='px-4 text-white/60 text-sm'>X (in)</p>
-                  <p className='px-4 text-3xl font-semibold'>{crow.arm ? crow.arm.pose.x.toFixed(2) : '—'}</p>
-                </div>
-                <div className='bg-[#2A0000] rounded-2xl py-2.5'>
-                  <p className='px-4 text-white/60 text-sm'>Y (in)</p>
-                  <p className='px-4 text-3xl font-semibold'>{crow.arm ? crow.arm.pose.y.toFixed(2) : '—'}</p>
-                </div>
-                <div className='bg-[#2A0000] rounded-2xl py-2.5'>
-                  <p className='px-4 text-white/60 text-sm'>Z (in)</p>
-                  <p className='px-4 text-3xl font-semibold'>{crow.arm ? crow.arm.pose.z.toFixed(2) : '—'}</p>
-                </div>
-              </div>
-            </div>
-            
+          <div className='flex flex-col gap-6 mx-7 mb-4 text-left font-extralight text-md'>           
             {mode === 'manual' ? (
               <div>
-                <p>Target Position:</p>
+                <div >
+                  <p className='my-2'>Current Pose:</p>
+                  <div className='grid grid-cols-3 text-left gap-5'>
+                    <div className='bg-[#2A0000] rounded-2xl py-2.5'>
+                      <p className='px-4 text-white/60 text-sm'>X (in)</p>
+                      <p className='px-4 text-3xl font-semibold'>{crow.arm ? crow.arm.pose.x.toFixed(2) : '—'}</p>
+                    </div>
+                    <div className='bg-[#2A0000] rounded-2xl py-2.5'>
+                      <p className='px-4 text-white/60 text-sm'>Y (in)</p>
+                      <p className='px-4 text-3xl font-semibold'>{crow.arm ? crow.arm.pose.y.toFixed(2) : '—'}</p>
+                    </div>
+                    <div className='bg-[#2A0000] rounded-2xl py-2.5'>
+                      <p className='px-4 text-white/60 text-sm'>Z (in)</p>
+                      <p className='px-4 text-3xl font-semibold'>{crow.arm ? crow.arm.pose.z.toFixed(2) : '—'}</p>
+                    </div>
+                  </div>
+                </div>
+                <p className='pt-3'>Target Position:</p>
                 <p className='text-xs font-light text-white/50 pb-2'>Select each box to type desired coordinate position</p>
                 <div className='grid grid-row-3 text-center gap-3'>
                   {/* <div className='grid grid-cols-3 text-left pt-2.5'>
@@ -213,12 +226,36 @@ function App() {
                     <>
                       <p className='text-xl font-semibold capitalize'>{target.color} {target.shape}</p>
                       <p className='text-sm text-white/60'>
-                        {target.color === 'red' ? 'LEFT bucket' : 'RIGHT bucket'}
+                        → <span className='uppercase'>{bucketFor(target.color)}</span> bucket
                       </p>
                     </>
                   ) : (
                     <p className='text-white/50'>No valid object in view</p>
                   )}
+                </div>
+
+                {/*  this assigns the buckets and their colors*/}
+                <p className='pt-1'>Bucket Assignment:</p>
+                <p className='text-xs text-white/50 -mt-2'>Pick where each color gets sorted.</p>
+                <div className='flex flex-col gap-2'>
+                  {[...COLORS].map(c => (
+                    <div key={c}
+                      className={`flex justify-between items-center bg-[#2A0000] border-3 rounded-2xl px-4 py-1.5 ${target?.color === c ? 'border-[#5CE1E6]' : 'border-[#5a2424]'}`}>
+                      <span className='flex items-center gap-2 capitalize'>
+                        <span className={`h-3 w-3 rounded-full ${SWATCH[c] ?? 'bg-zinc-400'}`} />
+                        {c}
+                      </span>
+                      <div className='flex gap-1 rounded-full border border-[#8C3A3A] bg-[#1a0000] p-1'>
+                        {(['left', 'right'] as const).map(b => (
+                          <button key={b} disabled={busy}
+                            onClick={() => setBuckets(prev => ({ ...prev, [c]: b }))}
+                            className={`rounded-full px-3 py-0.5 text-sm capitalize transition disabled:cursor-not-allowed ${buckets[c] === b ? 'bg-[#6B1A1A] text-white' : 'text-[#D6C3C3] hover:text-white'}`}>
+                            {b}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </div>
                 <p className='text-xs text-white/50'>Press Home, wait ~3 s for a fresh detection, then Sort.</p>
                 <div className='grid grid-cols-2 gap-3'>
@@ -227,7 +264,7 @@ function App() {
                     Home
                   </button>
                   <button disabled={offline || busy || !target}
-                    onClick={() => target && crow.send({ type: 'sort', x: target.position.x, y: target.position.y, z: target.position.z, color: target.color })}
+                    onClick={() => target && crow.send({ type: 'sort', x: target.position.x, y: target.position.y, z: target.position.z, color: target.color, bucket: bucketFor(target.color) })}
                     className='bg-[#44aaad] text-black rounded-2xl py-2.5 text-xl font-semibold transition hover:bg-[#5CE1E6] disabled:opacity-40 disabled:cursor-not-allowed'>
                     Sort
                   </button>
@@ -270,13 +307,39 @@ function App() {
         {/* I want to make this look like a VSCode terminal lol */}
         <div className='col-span-4 m-4 flex flex-col overflow-hidden rounded-2xl border-3 border-[#5a2424] bg-[#1a0000] text-left'>
           <div className='flex items-center gap-6 border-b border-[#5a2424] bg-[#2A0000] px-5 py-2 text-xs uppercase tracking-wider'>
-            <span className='text-white'>Terminal Output</span>
-            <span className='ml-auto text-white/50'>{logs.length} warnings/errors</span>
+            {/* tabs, VSCode style: active tab gets the underline */}
+            <button onClick={() => setTermTab('warnings')}
+              className={`uppercase tracking-wider pb-0.5 border-b-2 transition ${termTab === 'warnings' ? 'text-white border-[#5CE1E6]' : 'text-white/50 border-transparent hover:text-white'}`}>
+              Terminal Output
+            </button>
+            <button onClick={() => setTermTab('arm')}
+              className={`uppercase tracking-wider pb-0.5 border-b-2 transition ${termTab === 'arm' ? 'text-white border-[#5CE1E6]' : 'text-white/50 border-transparent hover:text-white'}`}>
+              Arm Commands
+            </button>
+            <span className='ml-auto text-white/50'>
+              {termTab === 'warnings' ? `${logs.length} warnings/errors` : `${crow.armLog.length} commands`}
+            </span>
+            {termTab === 'arm' && crow.armLog.length > 0 && (
+              <button onClick={crow.clearArmLog} className='uppercase tracking-wider text-white/50 hover:text-white'>Clear</button>
+            )}
           </div>
 
           {/* output */}
           <div className='flex h-56 flex-col-reverse overflow-y-auto px-5 py-3 font-mono text-xs leading-relaxed [scrollbar-width:thin] [scrollbar-color:#6B1A1A_transparent]'>
-            {logs.length === 0 ? (
+            {termTab === 'arm' ? (
+              crow.armLog.length === 0 ? (
+                <p className='text-white/40'>$ no arm commands yet.</p>
+              ) : (
+                crow.armLog.map((l, i) => (
+                  <p key={i} className='whitespace-pre-wrap'>
+                    <span className='text-white/40'>{new Date(l.time).toLocaleTimeString()} </span>
+                    <span className={l.message.startsWith('ERROR') ? 'font-bold text-red-400' : 'text-[#5CE1E6]'}>
+                      {l.message}
+                    </span>
+                  </p>
+                ))
+              )
+            ) : logs.length === 0 ? (
               <p className='text-white/40'>$ no warnings. all systems good.</p>
             ) : (
               logs.map((l, i) => (

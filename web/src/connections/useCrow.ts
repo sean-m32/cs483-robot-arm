@@ -3,11 +3,15 @@ import { CROW_URL, HEARTBEAT_MS } from '../config';
 import type { ArmCommand, ArmMessage, ArmStatus } from '../types/arm';
 import type { ConnStatus } from './useRosBridge';
 
+export type ArmLogEntry = { time: number; message: string };
+const MAX_ARM_LOG = 200;
+
 export function useCrow() {
   const wsRef = useRef<WebSocket | null>(null);
   const [status, setStatus] = useState<ConnStatus>('connecting');
   const [arm, setArm] = useState<ArmStatus | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
+  const [armLog, setArmLog] = useState<ArmLogEntry[]>([]);
 
   useEffect(() => {
     let closedByUs = false;
@@ -30,7 +34,14 @@ export function useCrow() {
         ws.onmessage = (e) => {
         const msg = JSON.parse(e.data) as ArmMessage;
         if (msg.type === 'status') setArm(msg);
-        if (msg.type === 'error') setLastError(msg.message);
+        if (msg.type === 'error') {
+          setLastError(msg.message);
+          setArmLog(prev => [{ time: Date.now(), message: `ERROR: ${msg.message}` }, ...prev].slice(0, MAX_ARM_LOG));
+        }
+        if (msg.type === 'log') {
+          setArmLog(prev => [{ time: Date.now(), message: msg.message }, ...prev].slice(0, MAX_ARM_LOG));
+        }
+        // if (msg.type === 'error') setLastError(msg.message);
         };
     };
 
@@ -59,5 +70,7 @@ export function useCrow() {
     }
   }, []);
 
-  return { status, arm, lastError, send };
+  const clearArmLog = useCallback(() => setArmLog([]), []);
+  return { status, arm, lastError, armLog, clearArmLog, send };
+  // return { status, arm, lastError, send };
 }

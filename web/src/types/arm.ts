@@ -5,7 +5,7 @@ export type ArmCommand =
     | { type: 'gripper'; open: boolean }
     | { type: 'estop' }
     | { type: 'heartbeat' }
-    | { type: 'sort'; x: number; y: number; z: number; color: string }
+    | { type: 'sort'; x: number; y: number; z: number; color: string; bucket: 'left' | 'right' }//added the bucket type for UI
 
 export type ArmStatus = {
   type: 'status';
@@ -16,4 +16,6 @@ export type ArmStatus = {
 
 export type ArmError = { type: 'error'; message: string };
 
-export type ArmMessage = ArmStatus | ArmError;
+export type ArmLog = { type: 'log'; message: string };//this is so I can get the moveTo to print in the terminal in UI
+
+export type ArmMessage = ArmStatus | ArmError | ArmLog;

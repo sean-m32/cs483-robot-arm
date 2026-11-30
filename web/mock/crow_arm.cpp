@@ -6,6 +6,8 @@
 #include <cmath>
 #include <thread>
 #include <unistd.h>
+#include <sstream>
+#include <iomanip>
 
 #ifndef M_TO_IN
 #define M_TO_IN 39.37
@@ -23,6 +25,10 @@
 static double toRad(double deg) { return deg * M_PI / 180.0; }
 
 I2CDriver driver;
+
+static std::string f2(double v) {
+  std::ostringstream s; s << std::fixed << std::setprecision(2) << v; return s.str();
+}
 
 //this was copied from main.cc
 static void cameraToArm(const Position& q, double cx, double cy, double cz,
@@ -70,6 +76,14 @@ int main() {
     if (client) client->send_text(text);
   };
 
+  auto logCmd = [&](const std::string& m) {
+    CROW_LOG_INFO << m;
+    crow::json::wvalue j;
+    j["type"] = "log";
+    j["message"] = m;      // wvalue handles escaping quotes etc.
+    broadcast(j.dump());
+  };
+
   auto makeStatus = [&]() {
     crow::json::wvalue s;
     s["type"] = "status";
@@ -114,7 +128,6 @@ int main() {
             return;
         }
         
-        //might need to delete later idk
         if (type == "sort") {
             if (sorting) {
                 conn.send_text(R"({"type":"error","message":"already sorting"})");
@@ -122,9 +135,13 @@ int main() {
             }
             double cx = msg["x"].d(), cy = msg["y"].d(), cz = msg["z"].d();
             std::string color = msg["color"].s();
+
+            std::string bucket = msg.has("bucket") ? std::string(msg["bucket"].s())
+                                                   : (color == "red" ? "left" : "right");
+            if (bucket != "left" && bucket != "right") bucket = "right";
             sorting = true;
 
-            std::thread([&, cx, cy, cz, color]() {
+            std::thread([&, cx, cy, cz, color, bucket]() {
                 std::lock_guard<std::mutex> lock(armMutex);
 
                 auto stop = [&]() { if (estopped) { sorting = false; return true; } return false; };
@@ -136,22 +153,29 @@ int main() {
                 Position detect_pose = driver.get_current_position();
                 double X, Y, Z;
                 cameraToArm(detect_pose, cx, cy, cz, X, Y, Z);
-                CROW_LOG_INFO << "SORT " << color << " -> (" << X << ", " << Y << ", " << Z << ")";
+                logCmd("SORT " + color + " -> " + bucket + " bucket (" + f2(X) + ", " + f2(Y) + ", " + f2(Z) + ")");
                 if (std::hypot(X, Z) > MAX_REACH) return fail("object out of reach");
 
                 state = "sorting"; broadcast(makeStatus());
+                logCmd("motionPlanning(" + f2(X) + ", " + f2(Y) + ", " + f2(Z) + ")");
                 if (!arm.motionPlanning(X, Y, Z)) return fail("object position unreachable");
                 sleep(3);                                            if (stop()) return;
+                logCmd("closeClaw()");
                 arm.closeClaw(); gripper = "closed"; broadcast(makeStatus());
                 sleep(1);                                            if (stop()) return;
+                logCmd("moveSegment(4, angle_4 - 60)");
                 arm.moveSegment(4, driver.get_current_position().angle_4 - 60);
                 sleep(1);
+                logCmd("moveToHomePosition()");
                 arm.moveToHomePosition(false, true);                 if (stop()) return;
-                if (color == "red") arm.motionPlanning(0, -3, 5);
-                else                arm.motionPlanning(0, -3, -5);
+                logCmd(bucket == "left" ? "motionPlanning(0, -3, 5)" : "motionPlanning(0, -3, -5)");
+                if (bucket == "left") arm.motionPlanning(0, -3, 5);
+                else                  arm.motionPlanning(0, -3, -5);
                 sleep(1);                                            if (stop()) return;
+                logCmd("openClaw()");
                 arm.openClaw(); gripper = "open"; broadcast(makeStatus());
                 sleep(1);                                            if (stop()) return;
+                logCmd("moveToHomePosition()");
                 arm.moveToHomePosition(false);
                 sleep(3);
                 poseX = 5.07; poseY = -0.97; poseZ = 0;
@@ -169,6 +193,7 @@ int main() {
             double z = msg["z"].d();
             state = "moving";
             conn.send_text(makeStatus());
+            logCmd("motionPlanning(" + f2(x) + ", " + f2(y) + ", " + f2(z) + ")");
             if (!arm.motionPlanning(x, y, z)){
                 conn.send_text(R"({"type":"error","message":"position unreachable"})");
             }else{
@@ -183,6 +208,7 @@ int main() {
         else if (type == "home") {
             state = "moving";
             conn.send_text(makeStatus());
+            logCmd("moveToHomePosition()");
             arm.moveToHomePosition();
             poseX = 5.07;
             poseY = -0.97;
@@ -196,9 +222,9 @@ int main() {
             bool open = msg["open"].b();
             state = "moving";
             conn.send_text(makeStatus());
+            logCmd(open ? "openClaw()" : "closeClaw()");
             if (open) arm.openClaw(); else arm.closeClaw();
             gripper = open ? "open" : "closed";
-            CROW_LOG_INFO << "GRIPPER -> " << gripper;
             state = "idle";
             conn.send_text(makeStatus());
         }else{
