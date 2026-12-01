@@ -8,10 +8,14 @@
 - Install the [Raspberry Pi Imager](https://www.raspberrypi.com/software/) on your laptop/PC
 - Insert your MicroSD card and install Ubuntu 24.04 to the MicroSD card
 
+# Connecting to TAMU_WiFi
+- To set up the WiFi connection, run `sudo nmcli conn add type wifi con-name "TAMU_WiFi" ifname "wlan0" ssid "TAMU_WiFi" wifi-sec.key-mgmt wpa-eap 802-1x.eap peap 802-1x.phase2-auth mschapv2 802-1x.identity "YOUR_NETID" 802-1x.password "YOUR_PASSWORD"`
+- To connect to the WiFi, run `sudo nmcli conn up TAMU_WiFi`
+
 # Software Installation
-Once you have the RasPi powered up and logged in, run:
+Once you have the RasPi powered up and connected, run:
 - `sudo apt update && sudo apt upgrade` (upgrades your system's packages)
-- `sudo apt install build-essential git cmake doxygen` (installs compilers, git, and cmake)
+- `sudo apt install build-essential git cmake doxygen` (installs compilers, git, cmake, doxygen)
 
 # Set up Git and Clone Repository
 - Read the [GitHub documentation to generate an SSH key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent)

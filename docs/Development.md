@@ -6,6 +6,8 @@ The code is going to live on the RasPi. We use GitHub for version control and co
 
 To connect to the RasPi over SSH within VS Code, read the documentation here: https://code.visualstudio.com/docs/remote/ssh
 
+If you don't want to use VS Code and you prefer to use a terminal text editor, you probably already know what you're doing. If not, start off with using `nano`.
+
 # Running systemd Services
 
 To keep things running in the background, we use systemd services (which is basically just a background task that's always running). We have 4 systemd services: `ros_launch_cam`, `ros_launch_depth`, `arm_api`, and `ros_web`.
@@ -14,7 +16,7 @@ To keep things running in the background, we use systemd services (which is basi
 - `ros_web`: Runs all of the web services in ROS needed for the website, and starts running the website
 - `arm_api`: Runs the API executable for the arm
 
-Each of these services need to be run upon powerup of the RasPi. To do this, run `sudo systemctl start ros_launch_cam ros_launch_depth ros_web arm_api`.
+Each of these services need to be started upon powerup of the RasPi. To do this, run `sudo systemctl start ros_launch_cam ros_launch_depth ros_web arm_api`.
 
 If you are actively developing and need to recompile/restart the associated service, e.g.:
 - If you are developing the color/shape detector node, once you recompile it with `make ros` run `sudo systemctl restart ros_launch_depth`
@@ -26,3 +28,5 @@ If you are actively developing and need to recompile/restart the associated serv
 - To compile everything for the arm API and/or text executables, run `make` from the project root
 - To compile all of the ROS code, run `make ros` from the project root
 - To compile the website, restart the `ros_web` service
+
+For more detailed compilation information, see [Makefile](Makefile.md)

@@ -74,7 +74,7 @@ bin/$(BUILD)/%.o: src/%.cc
 FORCE:
 
 ros:
-	@cd ros && MAKEFLAGS="-j2" colcon build --symlink-install --parallel-workers 1
+	@cd ros && MAKEFLAGS="-j2" colcon build --symlink-install --parallel-workers 1 --cmake-args -DCMAKE_BUILD_TYPE=Release
 
 clean:
 	@echo Cleaning repository...
