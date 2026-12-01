@@ -5,17 +5,6 @@
 #include "movement/movement_util.hh"
 #include "util.hh"
 
-#define MAX_ERROR 2.0
-#define AWAIT_POLL_MS 25
-#define AWAIT_MS 1000
-
-#define WAIST_HOME 90
-#define SHOULDER_HOME 35
-#define ELBOW_HOME 195
-#define WRIST_HOME 180
-#define WRIST_ROLL_HOME 45
-#define CLAW_HOME 40
-
 using std::abs;
 
 bool RobotArm::motion_plan(double x, double y, double z) {
@@ -30,7 +19,7 @@ bool RobotArm::motion_plan(double x, double y, double z) {
   double origin_to_target_distance = sqrt(x * x + z * z);
   double& j = origin_to_target_distance;
 
-  // For now, we will just calculate the angles for the arm to reach (x, y) position in 2D space.
+  // Calculate the angles for the arm to reach (x, y) position in 2D space
   double L1 = UPPER_ARM_LENGTH;
   double L2 = FOREARM_LENGTH;
   double L3 = WRIST_LENGTH;
@@ -55,7 +44,7 @@ bool RobotArm::motion_plan(double x, double y, double z) {
     phi2 = 270 - elbow_interior;
     double theta2 = (theta12 + theta13) + elbow_interior - 180;
     phi3 = 270 - ((180 - theta2) + pitch_deg);
-    return shoulder.inRange(phi1) && elbow.inRange(phi2) && wrist_pitch.inRange(phi3);
+    return shoulder.in_range(phi1) && elbow.in_range(phi2) && wrist_pitch.in_range(phi3);
   };
 
   // Prefer a steep pitch (claw pointing down), then search outward for the nearest pitch that works
@@ -83,24 +72,26 @@ bool RobotArm::motion_plan(double x, double y, double z) {
   return move_to(phi4, phi1, phi2, phi3, curr.angle_5, curr.angle_6);
 }
 
+bool RobotArm::motion_plan(Point target) {
+  return this->motion_plan(target.x, target.y, target.z);
+}
+
 bool RobotArm::move_to(double waist_angle, double shoulder_angle, double elbow_angle, double wrist_pitch_angle, double wrist_roll_angle, double claw_angle) {
   bool success = true;
-  if (!waist.inRange(waist_angle) || !shoulder.inRange(shoulder_angle) ||
-      !elbow.inRange(elbow_angle) || !wrist_pitch.inRange(wrist_pitch_angle) ||
-      !wrist_roll.inRange(wrist_roll_angle) || !claw.inRange(claw_angle)) {
+  if (!waist.in_range(waist_angle) || !shoulder.in_range(shoulder_angle) ||
+      !elbow.in_range(elbow_angle) || !wrist_pitch.in_range(wrist_pitch_angle) ||
+      !wrist_roll.in_range(wrist_roll_angle) || !claw.in_range(claw_angle)) {
     printf("Rejected pose (%.2f, %.2f, %.2f, %.2f, %.2f, %.2f): out of range. No servos moved.\n",
             waist_angle, shoulder_angle, elbow_angle, wrist_pitch_angle, wrist_roll_angle, claw_angle);
     return false;
   }
 
-  // Position pose = this->driver.get_current_position();
-
-  wrist_pitch.moveTo(wrist_pitch_angle, 750);
-  waist.moveTo(waist_angle, 750);
-  shoulder.moveTo(shoulder_angle, 750);
-  elbow.moveTo(elbow_angle, 750);
-  wrist_roll.moveTo(wrist_roll_angle, 750);
-  claw.moveTo(claw_angle, 750);
+  wrist_pitch.move_to(wrist_pitch_angle, 750);
+  waist.move_to(waist_angle, 750);
+  shoulder.move_to(shoulder_angle, 750);
+  elbow.move_to(elbow_angle, 750);
+  wrist_roll.move_to(wrist_roll_angle, 750);
+  claw.move_to(claw_angle, 750);
 
   this->await({waist_angle, shoulder_angle, elbow_angle, wrist_pitch_angle, wrist_roll_angle, claw_angle});
 
@@ -148,59 +139,90 @@ Position RobotArm::read_current_angles() {
   return curr;
 }
 
-bool RobotArm::move_segment(int servo_id, double angle) {
-  bool success = true;
-  switch(servo_id) {
-    case 1:
-      success &= waist.moveTo(angle);
-      break;
-    case 2:
-      success &= shoulder.moveTo(angle);
-      break;
-    case 3:
-      success &= elbow.moveTo(angle);
-      break;
-    case 4:
-      success &= wrist_pitch.moveTo(angle);
-      break;
-    case 5:
-      success &= wrist_roll.moveTo(angle);
-      break;
-    case 6:
-      success &= claw.moveTo(angle);
-      break;
-    default:
-      std::cerr << "Error: Invalid servo ID: " << servo_id << std::endl;
-      return false;
+// How long a servo gets to start moving before its command is resent, and how many resends to try
+#define MOVE_START_MS 400
+#define MOVE_RETRIES 2
+
+static double& angle_of(Position& p, int servo_id) {
+  switch (servo_id) {
+    case 1: return p.angle_1;
+    case 2: return p.angle_2;
+    case 3: return p.angle_3;
+    case 4: return p.angle_4;
+    case 5: return p.angle_5;
+    default: return p.angle_6;
   }
-  return success;
 }
 
-void RobotArm::read_segment(int servo_id) {
+bool RobotArm::move_segment(int servo_id, double angle) {
+  ArmSegment* segments[] = {&waist, &shoulder, &elbow, &wrist_pitch, &wrist_roll, &claw};
+  if (servo_id < 1 || servo_id > 6) {
+    std::cerr << "Error: Invalid servo ID: " << servo_id << std::endl;
+    return false;
+  }
+  ArmSegment& segment = *segments[servo_id - 1];
+
+  Position curr = this->driver.get_current_position();
+  const double start = angle_of(curr, servo_id);
+
+  if (!segment.move_to(angle)) return false;
+
+  // The controller occasionally accepts a write without moving the servo. If the servo hasn't
+  // moved away from its start angle shortly after the command, send it again.
+  // (A claw closing on an object stops short of its target, so "started moving" is the check, not "arrived".)
+  if (std::abs(angle - start) > MAX_ERROR) {
+    for (int attempt = 0; ; ++attempt) {
+      bool moved = false;
+      for (int waited = 0; waited < MOVE_START_MS && !moved; waited += AWAIT_POLL_MS) {
+        sleep_ms(AWAIT_POLL_MS);
+        Position now = this->driver.get_current_position();
+        moved = std::abs(angle_of(now, servo_id) - start) > MAX_ERROR;
+      }
+      if (moved) break;
+      if (attempt == MOVE_RETRIES) {
+        std::cerr << "Error: servo " << servo_id << " never moved from " << start << " toward " << angle
+                  << " after " << MOVE_RETRIES << " resends" << std::endl;
+        return false;
+      }
+      std::cerr << "Warning: servo " << servo_id << " did not move from " << start << " toward " << angle
+                << ", resending (resend " << attempt + 1 << ")" << std::endl;
+      segment.move_to(angle);
+    }
+  }
+
+  // The claw may stall on an object, so only the other joints wait to arrive
+  if (servo_id != 6) {
+    angle_of(curr, servo_id) = angle;
+    this->await(curr);
+  }
+  return true;
+}
+
+double RobotArm::read_segment(int servo_id) {
   Position curr = driver.get_current_position();
 
   switch (servo_id) {
     case 1:
       printf("Current position of servo 1 (waist): %f\n", curr.angle_1);
-      break;
+      return curr.angle_1;
     case 2:
       printf("Current position of servo 2 (shoulder): %f\n", curr.angle_2);
-      break;
+      return curr.angle_2;
     case 3:
       printf("Current position of servo 3 (elbow): %f\n", curr.angle_3);
-      break;
+      return curr.angle_3;
     case 4:
       printf("Current position of servo 4 (wrist pitch): %f\n", curr.angle_4);
-      break;
+      return curr.angle_4;
     case 5:
       printf("Current position of servo 5 (wrist roll): %f\n", curr.angle_5);
-      break;
+      return curr.angle_5;
     case 6:
       printf("Current position of servo 6 (claw): %f\n", curr.angle_6);
-      break;
+      return curr.angle_6;
     default:
       std::cerr << "Error: Invalid servo ID: " << servo_id << std::endl;
-      break;
+      return -1;
   }
 }
 
@@ -227,7 +249,7 @@ void RobotArm::toggle_claw() {
   }
 }
 
-void RobotArm::home(bool claw_open = true) {
+void RobotArm::home(bool claw_open) {
   double claw_angle = claw_open ? CLAW_HOME : driver.get_current_position().angle_6;
   move_to(WAIST_HOME, SHOULDER_HOME, ELBOW_HOME, WRIST_HOME, WRIST_ROLL_HOME, claw_angle);
 }

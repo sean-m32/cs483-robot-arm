@@ -52,33 +52,30 @@ class ColorShapeDetectorNode : public rclcpp::Node {
     // use config/ranges.json for color ranges
     string ranges_file = declare_parameter<string>("ranges_file", "");
 
-    resize_width    = declare_parameter<int>("resize_width", 940);
-    min_area        = declare_parameter<int>("min_contour_area", 400);
-    min_solidity    = declare_parameter<double>("min_solidity", 0.88);
+    resize_width = declare_parameter<int>("resize_width", 940);
+    min_area = declare_parameter<int>("min_contour_area", 400);
+    min_solidity = declare_parameter<double>("min_solidity", 0.88);
 
-    patch_radius    = declare_parameter<int>("depth_patch_radius", 3);
-    min_depth_m     = declare_parameter<double>("min_depth_m", 0.2);
-    max_depth_m     = declare_parameter<double>("max_depth_m", 5.0);
+    patch_radius = declare_parameter<int>("depth_patch_radius", 3);
+    min_depth_m = declare_parameter<double>("min_depth_m", 0.2);
+    max_depth_m = declare_parameter<double>("max_depth_m", 5.0);
 
     // max allowed timestamp gap between a color frame and the depth frame paired with it
     max_time_diff_s = declare_parameter<double>("max_time_diff_s", 1.0);
     // do we publish the debug_image topic?
-    publish_debug   = declare_parameter<bool>("publish_debug_image", true);
+    publish_debug = declare_parameter<bool>("publish_debug_image", true);
 
     // color ranges
     if (ranges_file.empty()) {
       ranges_file = ament_index_cpp::get_package_share_directory("color_shape_detector") + "/config/ranges.json";
     }
-    colors = csd::loadColors(ranges_file);
+    colors = csd::load_colors(ranges_file);
 
     if (colors.empty()) {
       throw std::runtime_error("No colors loaded from " + ranges_file);
     }
 
     // pub / sub
-    // configure the Quality of Service (QoS)
-    // default is good for camera streams -- drop frames when it doesn't arrive on time,
-    // only keep a small handful of messages, etc.
     const auto sensor_qos = rclcpp::SensorDataQoS();
 
     depth_sub = create_subscription<sensor_msgs::msg::Image>(
@@ -100,12 +97,12 @@ class ColorShapeDetectorNode : public rclcpp::Node {
 
     color_sub = create_subscription<sensor_msgs::msg::Image>(
       color_topic, sensor_qos,
-      [this](sensor_msgs::msg::Image::ConstSharedPtr msg) { colorCallback(std::move(msg)); });
+      [this](sensor_msgs::msg::Image::ConstSharedPtr msg) { color_callback(std::move(msg)); });
   }
 
  private:
   // main loop 
-  void colorCallback(sensor_msgs::msg::Image::ConstSharedPtr color_msg) {
+  void color_callback(sensor_msgs::msg::Image::ConstSharedPtr color_msg) {
     // retrieve the newest depth frame and intrinsics
     sensor_msgs::msg::Image::ConstSharedPtr depth_msg;
     sensor_msgs::msg::CameraInfo::ConstSharedPtr info_msg;
@@ -178,11 +175,12 @@ class ColorShapeDetectorNode : public rclcpp::Node {
         "No camera_info yet: depth_m will be set but distance_m and position will be NaN.");
     }
 
-    // ---- same preprocessing as the original main(): resize, then BGR -> HSV
+    // resize, then BGR -> HSV
     cv::Mat work = color_bgr;
     double to_original = 1.0;  // multiply resized-image pixels by this to get original-image pixels
+    
     if (resize_width > 0 && resize_width != color_bgr.cols) {
-      work = csd::resizeImg(color_bgr, resize_width);
+      work = csd::resize_img(color_bgr, resize_width);
       to_original = static_cast<double>(color_bgr.cols) / work.cols;
     }
     cv::Mat hsv;
@@ -199,8 +197,8 @@ class ColorShapeDetectorNode : public rclcpp::Node {
     out.header = color_msg->header;
 
     int tag_index = 0;
-    for (const auto & color : colors) {
-      for (const auto & det : csd::detectObjects(hsv, color, min_area, min_solidity)) {
+    for (const auto& color : colors) {
+      for (const auto& det : csd::detect_objects(hsv, color, min_area, min_solidity)) {
         // Center in ORIGINAL color-image pixels (what the depth image and camera_info use).
         const int u = std::clamp(
           cv::saturate_cast<int>(det.center.x * to_original), 0, color_bgr.cols - 1);
@@ -227,7 +225,7 @@ class ColorShapeDetectorNode : public rclcpp::Node {
         }
 
         color_shape_detector::msg::DetectedObject obj;
-        obj.color = det.colorName;
+        obj.color = det.color_name;
         obj.shape = det.shape;
         obj.pixel_x = u;
         obj.pixel_y = v;
@@ -241,8 +239,8 @@ class ColorShapeDetectorNode : public rclcpp::Node {
         obj.position.x = px;
         obj.position.y = py;
         obj.position.z = pz;
-        obj.num_corners = det.measurements.numCorners;
-        obj.fine_corners = det.measurements.fineCorners;
+        obj.num_corners = det.measurements.corners;
+        obj.fine_corners = det.measurements.fine_corners;
         obj.aspect = static_cast<float>(det.measurements.aspect);
         obj.circularity = static_cast<float>(det.measurements.circularity);
         obj.solidity = static_cast<float>(det.measurements.solidity);
@@ -259,7 +257,7 @@ class ColorShapeDetectorNode : public rclcpp::Node {
           if (std::isfinite(distance_m)) {
             label << "  d=" << distance_m << "m";
           }
-          csd::drawDetectedObject(display, det, tag_index, label.str());
+          csd::draw_detected_object(display, det, tag_index, label.str());
         }
         ++tag_index;
       }

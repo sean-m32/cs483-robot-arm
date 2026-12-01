@@ -44,7 +44,7 @@ bool motion_plan(double x, double y, double z) {
     phi2 = 270 - elbow_interior;
     double theta2 = (theta12 + theta13) + elbow_interior - 180;
     phi3 = 270 - ((180 - theta2) + pitch_deg);
-    return shoulder.inRange(phi1) && elbow.inRange(phi2) && wrist_pitch.inRange(phi3);
+    return shoulder.in_range(phi1) && elbow.in_range(phi2) && wrist_pitch.in_range(phi3);
   };
 
   // Prefer a steep pitch (claw pointing down), then search outward for the nearest pitch that works

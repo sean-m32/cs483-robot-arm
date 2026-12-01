@@ -109,7 +109,7 @@ Mat maskBasedOnColor(const Mat& hsv_values, const ColorRange& currentColor) {
   for (size_t i = 0; i < currentColor.ranges.size(); i++) {
     const pair<Scalar, Scalar>& r = currentColor.ranges[i];
     Mat partial;
-    inRange(hsv_values, r.first, r.second, partial);
+    in_range(hsv_values, r.first, r.second, partial);
     bitwise_or(colorDetectionRange, partial, colorDetectionRange);
   }
   Mat kernel = getStructuringElement(MORPH_RECT, Size(5, 5));

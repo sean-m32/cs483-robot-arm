@@ -31,7 +31,6 @@ struct DetectionReceiver::Impl {
 };
 
 DetectionReceiver::DetectionReceiver(int argc, char** argv, const string& topic) : impl_(new Impl) {
-  // leave SIGTERM handling to the host program
   rclcpp::init(argc, argv, rclcpp::InitOptions(), rclcpp::SignalHandlerOptions::None);
 
   Impl* impl = impl_.get();
@@ -41,7 +40,6 @@ DetectionReceiver::DetectionReceiver(int argc, char** argv, const string& topic)
   impl->sub = impl->node->create_subscription<Impl::Msg>(
     topic, 10,
     [impl](Impl::Msg::ConstSharedPtr msg) {
-      // Convert outside the lock, so the lock is only held for a pointer swap.
       vector<Object> objs;
       objs.reserve(msg->objects.size());
       for (const auto& o : msg->objects) {

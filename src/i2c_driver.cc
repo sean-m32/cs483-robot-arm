@@ -66,7 +66,7 @@ int I2CDriver::read(uint8_t id, void* dst) {/*{{{*/
   if (this->write(write_buf, 2) != 2) {
     return -1;
   }
-  sleep_ms(3); // Give it a moment to let data come in
+  sleep_ms(5); // Give it a moment to let data come in
 
   // point the I2C bus at the particular register we want to read from
   if (this->write((void*)&reg, 1) != 1) {

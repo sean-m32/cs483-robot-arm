@@ -1,66 +1,27 @@
 #include "crow.h"
 #include "arm/robot_arm.hh"
+#include "util.hh"
+#include "movement/movement_util.hh"
 #include <mutex>
 #include <string>
 #include <atomic>
-#include <cmath>
 #include <thread>
 #include <unistd.h>
 #include <sstream>
 #include <iomanip>
 
-#ifndef M_TO_IN
-#define M_TO_IN 39.37
-#endif
-#ifndef MAX_REACH
-#define MAX_REACH 12.0
-#endif
-#ifndef CAM_ALONG
-#define CAM_ALONG (WRIST_LENGTH - 3)
-#endif
-#ifndef CAM_UP
-#define CAM_UP 1.0
-#endif
-
 #define CLAW_OPEN_ANGLE    31.0//from RobotArm::open_claw()
 #define CLAW_CLOSED_ANGLE 138.0//from RobotArm::close_claw()
 #define CLAW_TOLERANCE      2.0
 
-static double toRad(double deg) { return deg * M_PI / 180.0; }
-
-I2CDriver driver;
-
 static std::string f2(double v) {
-  std::ostringstream s; s << std::fixed << std::setprecision(2) << v; return s.str();
-}
-
-//this was copied from main.cc
-static void cameraToArm(const Position& q, double cx, double cy, double cz,
-                        double& X, double& Y, double& Z) {
-  double a1 = toRad(180 - q.angle_2);       // upper arm
-  double a2 = a1 + toRad(90 - q.angle_3);   // forearm
-  double p  = a2 + toRad(90 - q.angle_4);   // claw / optical axis
-
-  double ur = cos(p),  uh = sin(p);         // along the claw
-  double nr = -sin(p), nh = cos(p);         // "top" of the claw (= image up)
-
-  double r_cam = UPPER_ARM_LENGTH * cos(a1) + FOREARM_LENGTH * cos(a2) + CAM_ALONG * ur + CAM_UP * nr;
-  double h_cam = UPPER_ARM_LENGTH * sin(a1) + FOREARM_LENGTH * sin(a2) + CAM_ALONG * uh + CAM_UP * nh;
-
-  cx *= M_TO_IN;
-  cy *= M_TO_IN;
-  cz *= M_TO_IN;
-  double r   = r_cam + cz * ur - cy * nr;
-  double h   = h_cam + cz * uh - cy * nh;
-  double lat = cx;
-
-  double psi = toRad(180 - q.angle_1);
-  X = r * sin(psi) + lat * cos(psi);
-  Z = r * cos(psi) - lat * sin(psi);
-  Y = h;
+  std::ostringstream s;
+  s << std::fixed << std::setprecision(2) << v;
+  return s.str();
 }
 
 int main() {
+  I2CDriver driver;
   RobotArm arm(driver); 
   crow::SimpleApp app;
 
@@ -156,13 +117,13 @@ int main() {
 
                 Position detect_pose = driver.get_current_position();
                 double X, Y, Z;
-                cameraToArm(detect_pose, cx, cy, cz, X, Y, Z);
-                logCmd("SORT " + color + " -> " + bucket + " bucket (" + f2(X) + ", " + f2(Y) + ", " + f2(Z) + ")");
-                if (std::hypot(X, Z) > MAX_REACH) return fail("object out of reach");
+                Point pos = camera_to_arm(detect_pose, {cx, cy, cz});
+                logCmd("SORT " + color + " -> " + bucket + " bucket (" + f2(pos.x) + ", " + f2(pos.y) + ", " + f2(pos.z) + ")");
+                if (std::hypot(pos.x, pos.z) > MAX_REACH) return fail("object out of reach");
 
                 state = "sorting"; broadcast(makeStatus());
-                logCmd("motion_plan(" + f2(X) + ", " + f2(Y) + ", " + f2(Z) + ")");
-                if (!arm.motion_plan(X, Y, Z)) return fail("object position unreachable");
+                logCmd("motion_plan(" + f2(pos.x) + ", " + f2(pos.y) + ", " + f2(pos.z) + ")");
+                if (!arm.motion_plan(pos.x, pos.y, pos.z)) return fail("object position unreachable");
                 sleep(3);                                            if (stop()) return;
 
                 logCmd("close_claw()");
@@ -178,7 +139,7 @@ int main() {
                 }
 
                 logCmd("move_segment(4, angle_4 - 60)");
-                arm.move_segment(4, driver.get_current_position().angle_4 - 60);
+                arm.move_segment(4, std::max(WRIST_PITCH_ANGLE_MIN + 10.0, driver.get_current_position().angle_4 - 60));
                 sleep(1);
                 logCmd("home()");
                 arm.home(false);                 if (stop()) return;

@@ -213,7 +213,7 @@ int main(int argc, char** argv) {
 
 
     // Reset to a home position, make sure object still grabbed
-    arm.moveTo(90, 135, 90, 10, 90, driver.get_current_position().angle_6);
+    arm.move_to(90, 135, 90, 10, 90, driver.get_current_position().angle_6);
 
     while (true) {
       std::cout << "Proceed to relocate object? (y): ";

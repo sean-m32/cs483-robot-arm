@@ -1,3 +1,8 @@
+/**
+ * @file i2c_driver.hh
+ * @brief Declares class for I2CDriver
+ */
+
 #pragma once
 
 #include <iostream>
@@ -7,6 +12,7 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+
 #include "types.hh"
 
 #define I2C_BUS "/dev/i2c-1"
@@ -47,17 +53,50 @@ class I2CDriver {
   void set_interrupted();
 
  private:
-  int i2c_fd; // File descriptor for i2c bus
+  /**
+   * @brief File descriptor for I2C bus
+   */
+  int i2c_fd;
+
+  /**
+   * @brief Thread object for write thread
+   */
   std::thread write_thread;
+
+  /**
+   * @brief Thread object for read thread
+   */
   std::thread read_thread;
+
+  /**
+   * @brief Message queue for write thread
+   */
   std::queue<I2CMessage> msg_queue;
 
-  Position current_position; // most recent position data
-  std::mutex current_position_mutex; // mutex protecting position data
-  std::mutex i2c_bus_mutex; // mutex protecting I2C bus
-  std::mutex queue_mutex; // mutex protecting message queue
+  /**
+   * @brief Most recent position data
+   */
+  Position current_position;
 
-  std::atomic<bool> interrupted; // Keeps the read/write threads running (only set on program termination)
+  /**
+   * @brief Mutex protecting current_position
+   */
+  std::mutex current_position_mutex;
+
+  /**
+   * @brief Mutex protecting I2C bus
+   */
+  std::mutex i2c_bus_mutex;
+
+  /**
+   * @brief Mutex protecting msg_queue
+   */
+  std::mutex queue_mutex;
+
+  /**
+   * @brief Control variable keeping the read/write threads running (only changed on E-Stop or program termination)
+   */
+  std::atomic<bool> interrupted;
 
   /**
    * @brief Function that directly performs writes to the bus
