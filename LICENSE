@@ -1,1 +1,4 @@
-This repository is developed by the CSCE 483 Robotics Team for internal use only, and for use by future robotics teams. This software comes with no warranty, express or implied. All rights reserved.
+This repository contains linked source code from the following packages:
+  - Orbbec SDK ROS2 (ros/cam_node/LICENSE), licensed under the Apache v2.0 License
+
+This repository is developed by the Fall 2026 CSCE 483 Robotics Team (Sean Mahon, Jade Azahar, David Cheung, John Matamoros, Mauricio Aguilar Alonso) for internal use only, and for use by future CSCE 483 teams. This software comes with no warranty, express or implied, and is not intended for public distribution. All rights reserved.
