@@ -21,11 +21,12 @@ We have two different types of builds: release builds, and debug builds. Release
 Additionally, when switching between release and debug builds (e.g. running `make` vs `make debug`), the compilations are kept between runs, and the files `bin/api` and `bin/arm_test` are symlinks that are swapped to the latest release. Practically, this means that if you run `make`, then `bin/api` and `bin/arm_test` will be "release" versions; then if you run `make debug`, then `bin/api` and `bin/arm_test` will then become "debug" versions, but you can still access the original release executables at `bin/release/api` and `bin/release/arm_test`.
 
 # Makefile Rules (In Detail)
-- `all` - compile everything to make the final executable `EXEC` (does not compile ROS nodes)
+- `all` - compile everything to make the executables `EXEC` and `API` (does not compile ROS nodes)
 - `api` - only compiles the API executable
 - `debug` - same as `all`, but compiles with debug flags and compiler optimizations disabled
 - `ros` - compile the color shape detector using `colcon`
 - `clean` - clean up the repository (remove binaries and HTML/LaTeX generated documentation)
+- `docs` - for compiling the documentation
 
 # Variables (In Detail)
 

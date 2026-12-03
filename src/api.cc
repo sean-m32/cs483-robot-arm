@@ -1,7 +1,3 @@
-#include "crow.h"
-#include "arm/robot_arm.hh"
-#include "util.hh"
-#include "movement/movement_util.hh"
 #include <mutex>
 #include <string>
 #include <atomic>
@@ -9,6 +5,11 @@
 #include <unistd.h>
 #include <sstream>
 #include <iomanip>
+
+#include "crow.h"
+#include "arm/robot_arm.hh"
+#include "movement/movement_util.hh"
+#include "util.hh"
 
 #define CLAW_OPEN_ANGLE    31.0//from RobotArm::open_claw()
 #define CLAW_CLOSED_ANGLE 138.0//from RobotArm::close_claw()

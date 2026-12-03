@@ -70,7 +70,12 @@ bin/$(BUILD)/%.o: src/%.cc
 	@$(CXX) -c $(CXX_FLAGS) $(INCLUDE_FLAGS) $< -o $@
 	@printf "$(OK_STRING)\n"
 
-.PHONY: all debug clean ros api FORCE
+docs:
+	@echo -n "Compiling documentation"
+	@doxygen > /dev/null 2>&1
+	@printf "$(OK_STRING)\n"
+
+.PHONY: all debug clean ros api FORCE docs
 FORCE:
 
 ros:

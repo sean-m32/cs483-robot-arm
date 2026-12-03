@@ -1,6 +1,8 @@
 [submodule "ros/cam_node"]
 	path = ros/cam_node
 	url = https://github.com/orbbec/OrbbecSDK_ROS2.git
+  branch = main
 [submodule "doxygen-awesome-css"]
 	path = doxygen-awesome-css
 	url = https://github.com/jothepro/doxygen-awesome-css.git
+  branch = main
